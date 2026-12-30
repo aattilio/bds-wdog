@@ -21,6 +21,15 @@ else
   git -C "$state_worktree" init -q
   git -C "$state_worktree" checkout -q -b "$state_branch"
   git -C "$state_worktree" remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git"
+  # actions/checkout stores its auth token as an extraheader in the main repo's
+  # local config. The fresh orphan repo needs the same header to push the state
+  # branch back to origin.
+  while IFS= read -r header_key; do
+    [ -n "$header_key" ] || continue
+    header_value="$(git config --local --get "$header_key" || true)"
+    [ -n "$header_value" ] || continue
+    git -C "$state_worktree" config --add "$header_key" "$header_value"
+  done < <(git config --local --name-only --get-regexp '^http\..*\.extraheader$' || true)
 fi
 
 mkdir -p "${state_worktree}/.watchdog-state"

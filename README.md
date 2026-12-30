@@ -10,6 +10,26 @@ reali di GitHub e senza scraping aggressivo.
 - Architettura e diagrammi Mermaid: [`docs/architecture.md`](docs/architecture.md)
 - Catalogo dati unico: [`packages/config-data/sources/uniparthenope.json`](packages/config-data/sources/uniparthenope.json)
 
+## Costi: 0 €
+
+Il watchdog funziona interamente con servizi gratuiti e non richiede alcuna
+carta di credito:
+
+- **GitHub Actions**: minuti illimitati e gratuiti sui repository pubblici.
+- **GitHub Issues**: creazione/ricerca issue e notifiche Watch incluse nel piano
+  gratuito di GitHub.
+- **Pagina Parthenope**: contenuto pubblico, nessun servizio a pagamento.
+- **Email opt-in (opzionale)**: se non si configurano `WATCHDOG_EMAIL_API_KEY` e
+  `WATCHDOG_OPTIN_EMAILS`, il canale `optin-email` risulta `skipped` e non genera
+  errori. Volendo attivarlo, si può usare il piano gratuito di un provider
+  Resend-compatible (es. Resend: piano free con quota mensile/giornaliera e
+  dominio mittente verificabile; verificare i limiti correnti del provider).
+- **Webhook (opzionale)**: il server Node gira dove si vuole (anche su una
+  macchina già disponibile); non è richiesto per il polling schedulato.
+
+Quindi con la configurazione attuale (issue GitHub, senza email) il costo è
+esattamente **zero**.
+
 ## Avvio rapido
 
 Requisiti: Node.js >= 22, pnpm 12 (`packageManager: pnpm@12.31.0`).

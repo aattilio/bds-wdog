@@ -80,6 +80,7 @@ jobs:
         with:
           name: watchdog-state-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ env.WATCHDOG_STATE_WORKTREE }}/.watchdog-state
+          include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 30
 
