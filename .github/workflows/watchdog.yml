@@ -33,7 +33,7 @@ jobs:
     env:
       NODE_ENV: production
       # Data-driven channel selection override; secrets stay in GitHub Secrets.
-      WATCHDOG_CHANNELS: github-native-watch,optin-email
+      WATCHDOG_CHANNELS: github-native-watch,optin-email,ntfy
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -68,6 +68,7 @@ jobs:
           # Optional: configure these repository secrets to enable opt-in email.
           WATCHDOG_EMAIL_API_KEY: ${{ secrets.WATCHDOG_EMAIL_API_KEY }}
           WATCHDOG_OPTIN_EMAILS: ${{ secrets.WATCHDOG_OPTIN_EMAILS }}
+          WATCHDOG_NTFY_TOPIC: ${{ secrets.WATCHDOG_NTFY_TOPIC }}
           # The Parthenope server omits the intermediate certificate; trust the
           # verified public GEANT TLS ECC 1 intermediate bundled in this repo.
           NODE_EXTRA_CA_CERTS: ${{ github.workspace }}/infra/certs/harica-geant-tls-ecc-1.pem

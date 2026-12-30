@@ -195,6 +195,21 @@ const optInEmailChannelSchema = z.strictObject({
   textTemplate: templateSchema,
 });
 
+const ntfyChannelSchema = z.strictObject({
+  enabled: z.boolean(),
+  kind: z.literal("ntfy"),
+  provider: z.string().min(1),
+  endpoint: z.string().url(),
+  topicEnv: z.string().min(1),
+  priority: z.number().int().min(1).max(5),
+  tags: z.array(z.string().min(1)).max(10),
+  clickTemplate: templateSchema,
+  titleTemplate: templateSchema,
+  textTemplate: templateSchema,
+  timeoutMs: z.number().int().min(100).max(120_000),
+  maxResponseBytes: z.number().int().min(1024).max(1_000_000),
+});
+
 const mockChannelSchema = z.strictObject({
   enabled: z.boolean(),
   kind: z.literal("mock"),
@@ -211,6 +226,7 @@ const notificationSchema = z
     channels: z.strictObject({
       "github-native-watch": githubNativeChannelSchema,
       "optin-email": optInEmailChannelSchema,
+      ntfy: ntfyChannelSchema,
       mock: mockChannelSchema,
     }),
   })
@@ -301,6 +317,7 @@ export type DiffConfig = SourceConfig["diff"];
 export type RetryPolicyConfig = z.infer<typeof retryPolicySchema>;
 export type GithubNativeChannelConfig = z.infer<typeof githubNativeChannelSchema>;
 export type OptInEmailChannelConfig = z.infer<typeof optInEmailChannelSchema>;
+export type NtfyChannelConfig = z.infer<typeof ntfyChannelSchema>;
 export type MockChannelConfig = z.infer<typeof mockChannelSchema>;
 export type StrategyConfig = z.infer<typeof strategySchema>;
 export type MetadataStrategyConfig = z.infer<typeof metadataStrategySchema>;

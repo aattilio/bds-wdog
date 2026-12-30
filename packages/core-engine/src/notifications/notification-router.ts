@@ -93,5 +93,5 @@ export class NotificationRouter
 }
 
 export function isNotificationChannel(value: string): value is NotificationChannel {
-  return value === "github-native" || value === "optin-email" || value === "mock";
+  return value === "github-native" || value === "optin-email" || value === "ntfy" || value === "mock";
 }

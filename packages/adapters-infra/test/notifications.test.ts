@@ -3,6 +3,7 @@ import { EnvironmentConfigError, loadAppConfig } from "@parthenope/config-data";
 import {
   createNotificationComposition,
   MockNotificationsGithubMailAdapter,
+  NtfyAdapter,
   OptInEmailAdapter,
   type FetchLike,
 } from "../src/index.js";
@@ -20,6 +21,7 @@ import {
 
 const config = loadAppConfig();
 const emailConfig = config.source.notification.channels["optin-email"];
+const ntfyConfig = config.source.notification.channels.ntfy;
 const mockConfig = config.source.notification.channels.mock;
 const githubConfig = config.source.notification.channels["github-native-watch"];
 
@@ -180,6 +182,70 @@ describe("MockNotificationsGithubMailAdapter", () => {
   });
 });
 
+describe("NtfyAdapter", () => {
+  function makeNtfyAdapter(
+    fetchFn: FetchLike,
+    options: { readonly topic?: string } = {},
+  ): NtfyAdapter {
+    return new NtfyAdapter({
+      config: ntfyConfig,
+      topic: options.topic ?? "watchdog-test-topic_123",
+      userAgent: config.source.http.userAgent,
+      logger: createStubLogger(),
+      fetchFn,
+    });
+  }
+
+  it("skips without network I/O when the topic is not configured", async () => {
+    const recorded = recordingFetch(() => {
+      throw new Error("network must not be called");
+    });
+    const adapter = makeNtfyAdapter(recorded.fetchFn, { topic: "" });
+    const receipt = await adapter.notify(makeEvent());
+    expect(receipt).toMatchObject({ channel: "ntfy", status: "skipped", externalId: null });
+    expect(receipt.detail).toContain("WATCHDOG_NTFY_TOPIC");
+    expect(recorded.calls).toHaveLength(0);
+  });
+
+  it("publishes a push payload and parses the ntfy message id", async () => {
+    const recorded = queueFetch([jsonResponse({ id: "ntfy_msg_1" })]);
+    const adapter = makeNtfyAdapter(recorded.fetchFn);
+    const event = makeEvent();
+    const receipt = await adapter.notify(event);
+    expect(receipt).toMatchObject({
+      channel: "ntfy",
+      provider: ntfyConfig.provider,
+      status: "delivered",
+      externalId: "ntfy_msg_1",
+      eventId: event.eventId,
+      targetUrl: event.targetUrl,
+    });
+    const call = recorded.calls[0];
+    expect(call?.url).toBe(ntfyConfig.endpoint);
+    expect(call?.init.method).toBe("POST");
+    expect(headerValue(call?.init ?? {}, "Content-Type")).toBe("application/json");
+    expect(headerValue(call?.init ?? {}, "User-Agent")).toBe(config.source.http.userAgent);
+    const payload = parseRequestBody(call?.init) as Record<string, unknown>;
+    expect(payload).toMatchObject({
+      topic: "watchdog-test-topic_123",
+      priority: ntfyConfig.priority,
+      tags: ntfyConfig.tags,
+      click: event.targetUrl,
+    });
+    expect(String(payload.title)).toContain("pagina aggiornata");
+    expect(String(payload.message)).toContain(event.targetUrl);
+    expect(String(payload.message)).toContain(event.eventId);
+  });
+
+  it("returns a failed receipt on non-2xx responses", async () => {
+    const recorded = queueFetch([jsonResponse({ error: "bad topic" }, 400)]);
+    const adapter = makeNtfyAdapter(recorded.fetchFn);
+    const receipt = await adapter.notify(makeEvent());
+    expect(receipt).toMatchObject({ status: "failed", externalId: null });
+    expect(receipt.detail).toContain("400");
+  });
+});
+
 describe("createNotificationComposition factory", () => {
   const baseOptions = {
     config,
@@ -190,7 +256,7 @@ describe("createNotificationComposition factory", () => {
 
   it("selects enabled channels from config-data by default", () => {
     const composition = createNotificationComposition({ ...baseOptions, env: {} });
-    expect(composition.selectedChannels).toEqual(["github-native-watch", "optin-email"]);
+    expect(composition.selectedChannels).toEqual(["github-native-watch", "optin-email", "ntfy"]);
     expect(composition.mockAdapter).toBeNull();
   });
 
@@ -289,7 +355,7 @@ describe("createNotificationComposition factory", () => {
 
   it("exposes the data-driven channel keys of the schema", () => {
     expect(Object.keys(config.source.notification.channels).sort()).toEqual(
-      ["github-native-watch", "mock", "optin-email"].sort(),
+      ["github-native-watch", "mock", "ntfy", "optin-email"].sort(),
     );
     expect(githubConfig.dedupeLabel).toBe("watchdog");
   });

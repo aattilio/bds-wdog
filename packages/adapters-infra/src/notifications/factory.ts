@@ -5,6 +5,7 @@ import {
   type AppConfig,
   type GithubNativeChannelConfig,
   type MockChannelConfig,
+  type NtfyChannelConfig,
   type OptInEmailChannelConfig,
 } from "@parthenope/config-data";
 import type {
@@ -17,9 +18,10 @@ import { NotificationRouter } from "@parthenope/core-engine";
 import type { FetchLike, SleepFn } from "../http/resilient-http-fetcher.js";
 import { GithubNativeWatchAdapter } from "./github-native-watch.adapter.js";
 import { MockNotificationsGithubMailAdapter } from "./mock-notifications.adapter.js";
+import { NtfyAdapter } from "./ntfy.adapter.js";
 import { OptInEmailAdapter } from "./optin-email.adapter.js";
 
-export const CHANNEL_KEYS = ["github-native-watch", "optin-email", "mock"] as const;
+export const CHANNEL_KEYS = ["github-native-watch", "optin-email", "ntfy", "mock"] as const;
 export type ChannelKey = (typeof CHANNEL_KEYS)[number];
 
 export interface NotificationFactoryOptions {
@@ -131,6 +133,19 @@ export function createNotificationComposition(
             config: channel,
             apiKey: env[channel.apiKeyEnv] ?? "",
             recipients,
+            userAgent: config.source.http.userAgent,
+            logger,
+            ...(options.fetchFn === undefined ? {} : { fetchFn: options.fetchFn }),
+          }),
+        );
+        break;
+      }
+      case "ntfy": {
+        const channel: NtfyChannelConfig = channelConfig.ntfy;
+        ports.push(
+          new NtfyAdapter({
+            config: channel,
+            topic: env[channel.topicEnv] ?? "",
             userAgent: config.source.http.userAgent,
             logger,
             ...(options.fetchFn === undefined ? {} : { fetchFn: options.fetchFn }),

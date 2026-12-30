@@ -309,7 +309,7 @@ Sezioni del catalogo:
 | `source.content` | URL API, `Accept`, `articlePath`, campi titolo/contenuto/metadati, selettori cheerio e normalizzazione testo. |
 | `source.extraction` | selettore link, regex allegati/PDF, parametri probe `HEAD` (timeout, concorrenza, max allegati, `reprobeWhenContentUnchanged`). |
 | `source.diff` | strategie abilitate, limiti preview testo, algoritmo hash. |
-| `source.notification` | router, `channelsEnv`, configurazione canali: labels e template GitHub; endpoint/from/recipients/template email; mock locale. |
+| `source.notification` | router, `channelsEnv`, configurazione canali: labels/assignees e template GitHub; endpoint/from/recipients/template email; endpoint/topicEnv/priority/tags/template ntfy; mock locale. |
 | `github` | API base/version, repository di default e nome env di override, timeout/retry/rate limit. |
 | `webhook` | host/porta/path, header GitHub, `maxBodyBytes`, eventi gestiti e policy `audit-only`. |
 

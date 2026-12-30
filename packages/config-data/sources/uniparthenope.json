@@ -189,6 +189,20 @@
           "subjectTemplate": "[Parthenope Watchdog] {sourceName}: pagina aggiornata",
           "textTemplate": "{sourceName} è stata aggiornata.\n\nPagina: {targetUrl}\nRilevato il: {detectedAt}\nEvento: {eventId}\n\nModifiche:\n{changesMarkdown}\n"
         },
+        "ntfy": {
+          "enabled": true,
+          "kind": "ntfy",
+          "provider": "ntfy-http-api",
+          "endpoint": "https://ntfy.sh",
+          "topicEnv": "WATCHDOG_NTFY_TOPIC",
+          "priority": 4,
+          "tags": ["warning", "bell"],
+          "clickTemplate": "{targetUrl}",
+          "titleTemplate": "[Watchdog] {sourceName}: pagina aggiornata",
+          "textTemplate": "{sourceName} è stata aggiornata.\n\nPagina: {targetUrl}\nRilevato il: {detectedAt}\nEvento: {eventId}\n\nModifiche:\n{changesMarkdown}\n",
+          "timeoutMs": 10000,
+          "maxResponseBytes": 65536
+        },
         "mock": {
           "enabled": false,
           "kind": "mock",

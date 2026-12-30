@@ -20,6 +20,7 @@ export {
   type MetadataStrategyConfig,
   type MockChannelConfig,
   type NotificationConfig,
+  type NtfyChannelConfig,
   type ObservabilityConfig,
   type OptInEmailChannelConfig,
   type RetryPolicyConfig,

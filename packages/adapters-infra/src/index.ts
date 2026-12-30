@@ -35,6 +35,10 @@ export {
   type MockNotificationsGithubMailAdapterOptions,
 } from "./notifications/mock-notifications.adapter.js";
 export {
+  NtfyAdapter,
+  type NtfyAdapterOptions,
+} from "./notifications/ntfy.adapter.js";
+export {
   OptInEmailAdapter,
   type OptInEmailAdapterOptions,
 } from "./notifications/optin-email.adapter.js";

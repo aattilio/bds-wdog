@@ -19,6 +19,11 @@ carta di credito:
 - **GitHub Issues**: creazione/ricerca issue e notifiche Watch incluse nel piano
   gratuito di GitHub.
 - **Pagina Parthenope**: contenuto pubblico, nessun servizio a pagamento.
+- **Notifiche push ntfy (opzionale)**: `ntfy.sh` è gratuito, senza account e
+  senza carta di credito; basta un topic casuale in `WATCHDOG_NTFY_TOPIC` e
+  l'app ntfy (Android/iOS/desktop) sottoscritta allo stesso topic. Senza topic il
+  canale risulta `skipped` e non genera errori. Il topic va trattato come un
+  segreto (chi lo conosce può leggere gli avvisi pubblici e pubblicarci).
 - **Email opt-in (opzionale)**: se non si configurano `WATCHDOG_EMAIL_API_KEY` e
   `WATCHDOG_OPTIN_EMAILS`, il canale `optin-email` risulta `skipped` e non genera
   errori. Volendo attivarlo, si può usare il piano gratuito di un provider
@@ -36,7 +41,7 @@ Requisiti: Node.js >= 22, pnpm 12 (`packageManager: pnpm@12.31.0`).
 
 ```bash
 pnpm install
-pnpm check                      # typecheck + lint + test (119 test)
+pnpm check                      # typecheck + lint + test (122 test)
 pnpm watchdog --dry-run         # fetch + estrazione + diff, nessuna scrittura/notifica
 pnpm watchdog --test-notification  # invia un evento sintetico sui canali configurati
 pnpm watchdog --state-dir .watchdog-state
@@ -151,12 +156,15 @@ canale attivo, chiavi sconosciute) falliscono con `ConfigValidationError`.
 | --- | --- | --- | --- |
 | `github-native-watch` | reale | Crea una issue nella repo configurata, la assegna agli utenti in `assignees` (default `aattilio`) e li menziona nel corpo; prima cerca per label un’issue con marker `<!-- parthenope-watchdog:event:{eventId} -->` e restituisce `duplicate` se esiste. | Assegnazione e menzione generano una notifica GitHub anche con Watch impostato su “solo partecipazioni”; GitHub invia poi email/push secondo le impostazioni account. |
 | `optin-email` | reale | `POST` verso endpoint Resend-compatible con header `Idempotency-Key: parthenope-watchdog:{eventId}`; destinatari solo da lista esplicita (`recipients` in JSON o `WATCHDOG_OPTIN_EMAILS`). | Senza destinatari → `skipped`; con destinatari ma senza API key → `failed`. |
+| `ntfy` | reale | `POST` JSON verso `https://ntfy.sh` con titolo, testo, priorità, tag e link alla pagina; topic letto da `WATCHDOG_NTFY_TOPIC` (non loggato). | Senza topic → `skipped`; topic non valido → `failed`. Push istantanea gratuita su app ntfy. |
 | `mock` | solo test/local | Nessuna I/O di rete, registra ricevute simulate. | Rifiutato se `NODE_ENV=production` (sia dall'adapter sia dalla factory). |
 
 Selezione canali: di default valgono i flag `enabled` del catalogo
-(`github-native-watch` e `optin-email` attivi, `mock` disattivo). La variabile
-`WATCHDOG_CHANNELS` (es. `github-native-watch,optin-email` o `mock`) sovrascrive
-la selezione; nomi sconosciuti o mock in produzione sono rifiutati all'avvio.
+(`github-native-watch`, `optin-email` e `ntfy` attivi, `mock` disattivo). La
+variabile `WATCHDOG_CHANNELS` (es. `github-native-watch,ntfy` o `mock`)
+sovrascrive la selezione; nomi sconosciuti o mock in produzione sono rifiutati
+all'avvio. I canali opzionali senza segrete configurate (`optin-email` senza
+destinatari, `ntfy` senza topic) risultano `skipped` e non fanno fallire il run.
 
 ### Limiti reali di GitHub (e del target)
 
@@ -218,6 +226,7 @@ webhook non è previsto invio email: è un ricevitore di audit.
 | `WATCHDOG_CHANNELS` | Override lista canali separati da virgola (`github-native-watch`, `optin-email`, `mock`). |
 | `WATCHDOG_EMAIL_API_KEY` | API key provider email Resend-compatible. |
 | `WATCHDOG_OPTIN_EMAILS` | Lista esplicita destinatari email separati da virgola (sovrascrive `recipients` del JSON). |
+| `WATCHDOG_NTFY_TOPIC` | Topic ntfy (1-64 caratteri `[A-Za-z0-9_-]`) per le push gratuite; segreto, non viene loggato. |
 | `GITHUB_WEBHOOK_SECRET` | Secret HMAC per il webhook receiver (nome da `webhook.secretEnv`). |
 | `WATCHDOG_STATE_DIR` | Directory stato di default per la CLI (default `.watchdog-state`). |
 | `NODE_ENV` | `production` blocca il canale mock. |
@@ -283,7 +292,7 @@ invia nulla all’esterno).
   `watchdog-state`, `concurrency`, permessi minimi.
 - [x] Documentazione italiana, diagrammi Mermaid, `.env.example`, redaction log.
 - [x] Verifiche eseguite: `pnpm typecheck`, `pnpm lint`, `pnpm test`
-  (13 file, 119 test verdi), prova live `pnpm watchdog --dry-run` con
+  (13 file, 122 test verdi), prova live `pnpm watchdog --dry-run` con
   estrazione reale (20 allegati rilevati) e script infra verificati con
   `bash -n`.
 - [x] Workflow GitHub Actions verificato end-to-end sul runner (TLS con
