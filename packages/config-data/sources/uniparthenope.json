@@ -1,0 +1,247 @@
+{
+  "schemaVersion": 1,
+  "observability": {
+    "serviceName": "parthenope-watchdog",
+    "level": "info",
+    "redaction": {
+      "replacement": "[REDACTED]",
+      "sensitiveKeys": [
+        "authorization",
+        "token",
+        "apikey",
+        "api_key",
+        "password",
+        "secret",
+        "cookie",
+        "set-cookie",
+        "x-hub-signature-256"
+      ],
+      "maxDepth": 6,
+      "maxStringLength": 600
+    }
+  },
+  "storage": {
+    "snapshotFileTemplate": "sources/{sourceId}/latest.json",
+    "historyFileTemplate": "sources/{sourceId}/history/{timestamp}-{snapshotId}.json",
+    "reportFileTemplate": "sources/{sourceId}/last-run.json",
+    "webhookAuditFileTemplate": "webhook/events.jsonl",
+    "retention": {
+      "maxSnapshots": 20,
+      "keepHistory": true
+    }
+  },
+  "source": {
+    "id": "uniparthenope-selezione-titoli",
+    "name": "Selezione per titoli collaborazioni part-time - Università Parthenope",
+    "targetUrl": "https://www.uniparthenope.it/Portale-Ateneo/articolo/SELEZIONE_PER_TITOLI_COLLABORAZI3b8c2d0cce724c1893e6c311d286c188",
+    "timezone": "Europe/Rome",
+    "http": {
+      "timeoutMs": 15000,
+      "maxResponseBytes": 2097152,
+      "userAgent": "ParthenopeWatchdog/0.1 (+https://github.com/aattilio/bds-wdog)",
+      "retry": {
+        "maxAttempts": 3,
+        "baseDelayMs": 500,
+        "maxDelayMs": 5000,
+        "jitterRatio": 0.25,
+        "retryableStatuses": [408, 425, 429, 500, 502, 503, 504],
+        "retryOnNetworkError": true,
+        "respectRetryAfter": true,
+        "maxRetryAfterMs": 30000
+      }
+    },
+    "page": {
+      "url": "https://www.uniparthenope.it/Portale-Ateneo/articolo/SELEZIONE_PER_TITOLI_COLLABORAZI3b8c2d0cce724c1893e6c311d286c188",
+      "format": "html",
+      "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+    },
+    "content": {
+      "url": "https://www.uniparthenope.it:8443/ParthenopePortaleDidatticaRest/rest/render/articoli/SELEZIONE_PER_TITOLI_COLLABORAZI3b8c2d0cce724c1893e6c311d286c188",
+      "format": "json",
+      "accept": "application/json",
+      "articlePath": ["articolo"],
+      "titleField": "titolo",
+      "contentHtmlField": "contenuto",
+      "metadataFields": [
+        "articoliId",
+        "titolo",
+        "dataCreazione",
+        "dataModifica",
+        "dataPubblicazione",
+        "tipoStatoArticoloDescrizione",
+        "tipoArticoloDescrizione",
+        "autore",
+        "riepilogo"
+      ],
+      "contentSelector": "body",
+      "removeSelectors": ["script", "style", "noscript", "template"],
+      "lineBreakSelectors": ["br"],
+      "blockSelectors": [
+        "p",
+        "div",
+        "section",
+        "article",
+        "header",
+        "footer",
+        "li",
+        "tr",
+        "h1",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6"
+      ]
+    },
+    "extraction": {
+      "attachmentLinkSelector": "a[href]",
+      "attachmentUrlPatterns": ["\\.pdf(?:$|[?#])", "/render/media/"],
+      "pdfExtensionPattern": "\\.pdf(?:$|[?#])",
+      "pdfContentTypePattern": "^application/pdf(?:\\s*;|$)",
+      "probe": {
+        "enabled": true,
+        "method": "HEAD",
+        "accept": "application/pdf,*/*;q=0.8",
+        "timeoutMs": 8000,
+        "maxResponseBytes": 65536,
+        "concurrency": 3,
+        "maxAttachments": 50,
+        "reprobeWhenContentUnchanged": false
+      },
+      "text": {
+        "normalizeLineEndingsPattern": "\\r\\n?",
+        "normalizeHorizontalWhitespacePattern": "[\\t\\f\\v\\u00a0 ]+"
+      }
+    },
+    "diff": {
+      "hashAlgorithm": "sha256",
+      "onFirstRun": "record-baseline",
+      "textDiff": {
+        "maxPreviewLines": 25,
+        "maxPreviewChars": 1800
+      },
+      "strategies": [
+        {
+          "id": "page-html",
+          "kind": "html-hash",
+          "enabled": true
+        },
+        {
+          "id": "content-text",
+          "kind": "dom-text",
+          "enabled": true
+        },
+        {
+          "id": "metadata",
+          "kind": "metadata",
+          "enabled": true,
+          "fields": [
+            "titolo",
+            "dataCreazione",
+            "dataModifica",
+            "dataPubblicazione",
+            "tipoStatoArticoloDescrizione",
+            "tipoArticoloDescrizione",
+            "autore",
+            "riepilogo"
+          ]
+        },
+        {
+          "id": "pdf-attachments",
+          "kind": "pdf-links",
+          "enabled": true
+        }
+      ]
+    },
+    "notification": {
+      "router": {
+        "name": "notification-router"
+      },
+      "channelsEnv": "WATCHDOG_CHANNELS",
+      "channels": {
+        "github-native-watch": {
+          "enabled": true,
+          "kind": "github-native",
+          "provider": "github-issues-api",
+          "delivery": "issue",
+          "labels": ["watchdog", "page-changed"],
+          "dedupeLabel": "watchdog",
+          "searchState": "all",
+          "searchPerPage": 50,
+          "dedupeMarkerTemplate": "<!-- parthenope-watchdog:event:{eventId} -->",
+          "titleTemplate": "[Watchdog] {sourceName}: pagina aggiornata",
+          "bodyTemplate": "## {sourceName}: modifica rilevata\n\n- **Pagina:** {targetUrl}\n- **Rilevato il:** {detectedAt}\n- **Evento:** `{eventId}`\n\n### Diff deterministico\n{changesMarkdown}\n\n{dedupeMarker}"
+        },
+        "optin-email": {
+          "enabled": true,
+          "kind": "optin-email",
+          "provider": "resend-api",
+          "apiKeyEnv": "WATCHDOG_EMAIL_API_KEY",
+          "recipientsEnv": "WATCHDOG_OPTIN_EMAILS",
+          "endpoint": "https://api.resend.com/emails",
+          "from": "Parthenope Watchdog <watchdog@example.invalid>",
+          "replyTo": null,
+          "recipients": [],
+          "timeoutMs": 10000,
+          "maxResponseBytes": 131072,
+          "idempotencyKeyTemplate": "parthenope-watchdog:{eventId}",
+          "subjectTemplate": "[Parthenope Watchdog] {sourceName}: pagina aggiornata",
+          "textTemplate": "{sourceName} è stata aggiornata.\n\nPagina: {targetUrl}\nRilevato il: {detectedAt}\nEvento: {eventId}\n\nModifiche:\n{changesMarkdown}\n"
+        },
+        "mock": {
+          "enabled": false,
+          "kind": "mock",
+          "allowInProduction": false,
+          "provider": "mock-notifications-github-mail"
+        }
+      }
+    }
+  },
+  "github": {
+    "apiBaseUrl": "https://api.github.com",
+    "apiVersion": "2022-11-28",
+    "repository": {
+      "owner": "aattilio",
+      "name": "bds-wdog"
+    },
+    "repositoryEnv": "GITHUB_REPOSITORY",
+    "tokenEnv": "GITHUB_TOKEN",
+    "request": {
+      "timeoutMs": 10000,
+      "maxResponseBytes": 524288,
+      "retry": {
+        "maxAttempts": 3,
+        "baseDelayMs": 1000,
+        "maxDelayMs": 10000,
+        "jitterRatio": 0.25,
+        "retryableStatuses": [403, 429, 500, 502, 503, 504],
+        "retryOnNetworkError": true,
+        "respectRetryAfter": true,
+        "maxRetryAfterMs": 60000
+      }
+    }
+  },
+  "webhook": {
+    "host": "127.0.0.1",
+    "port": 3000,
+    "path": "/webhooks/github",
+    "healthPath": "/healthz",
+    "maxBodyBytes": 1048576,
+    "secretEnv": "GITHUB_WEBHOOK_SECRET",
+    "signatureHeader": "x-hub-signature-256",
+    "signaturePrefix": "sha256=",
+    "eventHeader": "x-github-event",
+    "deliveryHeader": "x-github-delivery",
+    "handledEvents": ["ping", "star", "watch", "repository_dispatch"],
+    "starPolicy": {
+      "mode": "audit-only"
+    },
+    "watchPolicy": {
+      "mode": "audit-only"
+    },
+    "dispatchPolicy": {
+      "mode": "audit-only",
+      "allowedEventTypes": ["parthenope-watchdog-manual"]
+    }
+  }
+}

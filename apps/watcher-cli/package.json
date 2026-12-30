@@ -1,0 +1,14 @@
+{
+  "name": "@parthenope/watcher-cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "CLI / scheduled job runner for the Parthenope page watchdog.",
+  "dependencies": {
+    "@parthenope/adapters-infra": "workspace:*",
+    "@parthenope/config-data": "workspace:*",
+    "@parthenope/contracts": "workspace:*",
+    "@parthenope/core-engine": "workspace:*",
+    "@parthenope/observability": "workspace:*"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "name": "parthenope-watchdog",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Data-driven watchdog for the Università degli Studi di Napoli Parthenope institutional notices.",
+  "packageManager": "pnpm@12.31.0",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=10.0.0"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "pnpm typecheck && pnpm lint && pnpm test",
+    "watchdog": "tsx apps/watcher-cli/src/main.ts",
+    "webhook": "tsx apps/github-app-webhook/src/main.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "@types/node": "24.19.5",
+    "eslint": "9.39.5",
+    "globals": "17.15.1",
+    "tsx": "4.23.18",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.79.0",
+    "vitest": "3.2.7"
+  }
+}

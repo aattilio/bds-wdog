@@ -1,0 +1,85 @@
+name: Parthenope Watchdog
+
+on:
+  schedule:
+    # Every 20 minutes. GitHub may delay scheduled runs during peak load.
+    - cron: "*/20 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Fetch, extract and diff without saving state or notifying"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: parthenope-watchdog
+  cancel-in-progress: false
+
+jobs:
+  poll:
+    name: Poll page, diff, notify and persist snapshot
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NODE_ENV: production
+      # Data-driven channel selection override; secrets stay in GitHub Secrets.
+      WATCHDOG_CHANNELS: github-native-watch,optin-email
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck, lint and test
+        run: pnpm check
+
+      - name: Restore watchdog state branch
+        run: bash infra/github-actions/restore-state.sh
+
+      - name: Poll page, diff, notify
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Optional: configure these repository secrets to enable opt-in email.
+          WATCHDOG_EMAIL_API_KEY: ${{ secrets.WATCHDOG_EMAIL_API_KEY }}
+          WATCHDOG_OPTIN_EMAILS: ${{ secrets.WATCHDOG_OPTIN_EMAILS }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ "${DRY_RUN:-false}" = "true" ]; then
+            pnpm watchdog --state-dir "$WATCHDOG_STATE_DIR" --dry-run
+          else
+            pnpm watchdog --state-dir "$WATCHDOG_STATE_DIR"
+          fi
+
+      - name: Upload state artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: watchdog-state-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.WATCHDOG_STATE_WORKTREE }}/.watchdog-state
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Persist state on watchdog-state branch
+        if: always() && inputs.dry_run != true && env.WATCHDOG_STATE_WORKTREE != ''
+        run: bash infra/github-actions/persist-state.sh

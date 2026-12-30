@@ -1,0 +1,12 @@
+{
+  "name": "@parthenope/github-app-webhook",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "GitHub App / webhook receiver for star, watch and repository_dispatch events.",
+  "dependencies": {
+    "@parthenope/config-data": "workspace:*",
+    "@parthenope/contracts": "workspace:*",
+    "@parthenope/observability": "workspace:*"
+  }
+}

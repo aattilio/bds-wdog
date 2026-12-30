@@ -1,0 +1,15 @@
+{
+  "name": "@parthenope/core-engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Domain diffing strategies, event bus, notification router and watchdog use case.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts",
+  "dependencies": {
+    "@parthenope/config-data": "workspace:*",
+    "@parthenope/contracts": "workspace:*"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "@parthenope/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Ports, domain types and events shared by Parthenope Watchdog.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts"
+}

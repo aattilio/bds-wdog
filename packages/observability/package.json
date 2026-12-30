@@ -1,0 +1,14 @@
+{
+  "name": "@parthenope/observability",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Structured JSON logging, metric collection and recursive redaction.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts",
+  "dependencies": {
+    "@parthenope/contracts": "workspace:*"
+  }
+}
