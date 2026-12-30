@@ -324,6 +324,118 @@ describe("GithubNativeWatchAdapter", () => {
     expect(createBody.assignees).toBeUndefined();
   });
 
+  it("splits stargazers across multiple issues with per-part markers and titles", async () => {
+    const customConfig = {
+      ...channelConfig,
+      assignees: [],
+      stargazers: {
+        ...channelConfig.stargazers,
+        mentionsPerIssue: 2,
+        maxIssues: 3,
+        maxPages: 1,
+        perPage: 100,
+      },
+    };
+    const batch = ["u1", "u2", "u3", "u4", "u5"];
+    const recorded = queueFetch([
+      jsonResponse([]),
+      jsonResponse(batch.map((login) => ({ login }))),
+      jsonResponse({ ...ISSUE, number: 42 }, 201),
+      jsonResponse({ ...ISSUE, number: 43, html_url: "https://github.com/acme/watchdog/issues/43" }, 201),
+      jsonResponse({ ...ISSUE, number: 44, html_url: "https://github.com/acme/watchdog/issues/44" }, 201),
+    ]);
+    const adapter = new GithubNativeWatchAdapter({
+      config: customConfig,
+      github,
+      owner: OWNER,
+      repository: REPO,
+      token: "ghs_test_token",
+      tokenEnvName: github.tokenEnv,
+      userAgent: config.source.http.userAgent,
+      clock: fixedTestClock(),
+      logger: createStubLogger(),
+      fetchFn: recorded.fetchFn,
+    });
+    const event = makeEvent({ eventId: "multi-event" });
+    const receipt = await adapter.notify(event);
+
+    expect(receipt).toMatchObject({
+      status: "delivered",
+      externalId: ISSUE.html_url,
+      eventId: "multi-event",
+    });
+    expect(receipt.detail).toContain("#42, #43, #44");
+    expect(recorded.calls).toHaveLength(5);
+    const creates = recorded.calls.slice(2).map((call) => {
+      const body = parseRequestBody(call.init) as {
+        title: string;
+        body: string;
+        labels: string[];
+      };
+      return body;
+    });
+    expect(creates).toHaveLength(3);
+    expect(creates[0]?.body).toContain("@u1 @u2");
+    expect(creates[0]?.body).not.toContain("@u3");
+    expect(creates[0]?.body).toContain("<!-- parthenope-watchdog:event:multi-event:part:1 -->");
+    expect(creates[1]?.body).toContain("@u3 @u4");
+    expect(creates[1]?.body).toContain("<!-- parthenope-watchdog:event:multi-event:part:2 -->");
+    expect(creates[2]?.body).toContain("@u5");
+    expect(creates[2]?.body).toContain("<!-- parthenope-watchdog:event:multi-event:part:3 -->");
+    expect(creates[0]?.title).toContain("(parte 1/3)");
+    expect(creates[1]?.title).toContain("(parte 2/3)");
+    expect(creates[2]?.title).toContain("(parte 3/3)");
+  });
+
+  it("retries only the missing parts of a multi-issue notification", async () => {
+    const customConfig = {
+      ...channelConfig,
+      assignees: [],
+      stargazers: {
+        ...channelConfig.stargazers,
+        mentionsPerIssue: 2,
+        maxIssues: 3,
+        maxPages: 1,
+        perPage: 100,
+      },
+    };
+    const existing = {
+      ...ISSUE,
+      number: 50,
+      html_url: "https://github.com/acme/watchdog/issues/50",
+      body: "old body\n<!-- parthenope-watchdog:event:retry-event:part:1 -->",
+    };
+    const recorded = queueFetch([
+      jsonResponse([existing]),
+      jsonResponse([{ login: "u1" }, { login: "u2" }, { login: "u3" }]),
+      jsonResponse({ ...ISSUE, number: 51, html_url: "https://github.com/acme/watchdog/issues/51" }, 201),
+    ]);
+    const adapter = new GithubNativeWatchAdapter({
+      config: customConfig,
+      github,
+      owner: OWNER,
+      repository: REPO,
+      token: "ghs_test_token",
+      tokenEnvName: github.tokenEnv,
+      userAgent: config.source.http.userAgent,
+      clock: fixedTestClock(),
+      logger: createStubLogger(),
+      fetchFn: recorded.fetchFn,
+    });
+    const receipt = await adapter.notify(makeEvent({ eventId: "retry-event" }));
+
+    expect(receipt).toMatchObject({
+      status: "delivered",
+      externalId: "https://github.com/acme/watchdog/issues/51",
+    });
+    expect(recorded.calls).toHaveLength(3);
+    const created = parseRequestBody(recorded.calls[2]?.init) as { title: string; body: string };
+    expect(created.title).toContain("(parte 2/2)");
+    expect(created.body).toContain("<!-- parthenope-watchdog:event:retry-event:part:2 -->");
+    expect(created.body).toContain("@u3");
+    expect(created.body).not.toContain("@u1");
+  });
+
   it("does not create a duplicate issue when an existing issue contains the event marker", async () => {
     const event = makeEvent({ eventId: "stable-event-id" });
     const recorded = queueFetch([

@@ -268,9 +268,15 @@ event identifier. The GitHub issue contains the marker
 `<!-- parthenope-watchdog:event:{eventId} -->` and the adapter searches issues
 with the dedupe label before creating a new one, returning a duplicate receipt
 when the marker already exists. The issue is assigned to the configured
-`assignees`, mentions them together with `extraMentions`, and appends the
-automatically fetched stargazer list as a group mention capped by
-`stargazers.maxMentions`. The ntfy adapter publishes the message to the topic
+`assignees` and mentions them together with `extraMentions`. The automatically
+fetched stargazer list is split into chunks of at most
+`stargazers.mentionsPerIssue` logins; a single chunk uses the base marker, while
+multiple chunks produce one issue per chunk up to `stargazers.maxIssues`, each
+with a unique marker rendered from `partMarkerTemplate`
+(`<!-- parthenope-watchdog:event:{eventId}:part:{chunkNumber} -->`) and a title
+suffix from `partTitleSuffixTemplate`. On retry, parts whose marker already
+exists are skipped and only missing parts are created, so the event stays
+idempotent at part level. The ntfy adapter publishes the message to the topic
 stored in `WATCHDOG_NTFY_TOPIC` and never logs the topic. Observer failures are
 isolated so one broken channel does not prevent the other channels from
 receiving the event.
@@ -347,6 +353,51 @@ and retry policy including rate limit handling. The webhook section defines the
 bind host, port, webhook path, health path, maximum body size, secret environment
 variable, signature and delivery headers, handled event list, audit-only star
 and watch policies and the allowed repository dispatch event types.
+
+## Infrastructure and deployment
+
+```mermaid
+flowchart TB
+  subgraph GH["GitHub free public repository"]
+    Schedule["Actions schedule */20 * * * *<br/>+ workflow_dispatch"]
+    Job["watchdog job<br/>pnpm check<br/>pnpm watchdog"]
+    State[("watchdog-state orphan branch<br/>sources/*/latest.json<br/>history + last-run.json")]
+    Art["State artifact<br/>30 days, include hidden files"]
+    Issues["GitHub Issues API<br/>assignees + mentions"]
+    Watchers["GitHub notification delivery<br/>per-user Watch settings"]
+  end
+
+  subgraph Runner["Job environment"]
+    Node["Node.js 24 + pnpm 12<br/>NODE_ENV=production"]
+    CA["NODE_EXTRA_CA_CERTS<br/>infra/certs/harica-geant-tls-ecc-1.pem"]
+    Env["Secrets: WATCHDOG_NTFY_TOPIC<br/>GITHUB_TOKEN (automatic)"]
+  end
+
+  subgraph Ext["External endpoints"]
+    Site["uniparthenope.it<br/>HTML shell :443<br/>REST API :8443<br/>attachments HEAD"]
+    Ntfy["ntfy.sh JSON publish<br/>public free topic"]
+    Webhook["Optional webhook receiver<br/>/webhooks/github<br/>HMAC + JSONL audit ledger"]
+  end
+
+  Schedule --> Job
+  Job --> Node
+  Node --> CA
+  Node --> Env
+  Job -->|"restore / persist worktree"| State
+  Job --> Art
+  Node -->|"conditional GET + HEAD"| Site
+  Node --> Issues
+  Issues --> Watchers
+  Node --> Ntfy
+  GH -.->|"signed webhooks"| Webhook
+```
+
+The workflow keeps the default branch free of bot commits by restoring and
+persisting state on an orphan branch in a temporary worktree, while the artifact
+stores the same state for debugging. The job runs with `contents: write` and
+`issues: write` only, relies on the public intermediate certificate without
+disabling TLS verification, and serialises runs with a concurrency group so two
+workers cannot race on the same snapshot or send duplicate notifications.
 
 ## State persistence and operational limits
 

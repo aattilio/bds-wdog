@@ -199,9 +199,12 @@
           "stargazers": {
             "enabled": true,
             "perPage": 100,
-            "maxPages": 2,
-            "maxMentions": 50,
-            "mentionTemplate": "\n\n**Stargazers:** {mentions}"
+            "maxPages": 5,
+            "mentionTemplate": "\n\n**Stargazers:** {mentions}",
+            "mentionsPerIssue": 50,
+            "maxIssues": 10,
+            "partMarkerTemplate": "<!-- parthenope-watchdog:event:{eventId}:part:{chunkNumber} -->",
+            "partTitleSuffixTemplate": " (parte {chunkNumber}/{chunkCount})"
           }
         },
         "ntfy": {

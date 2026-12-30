@@ -34,7 +34,7 @@ rejected when `NODE_ENV=production`.
 Node.js 22 or newer and pnpm 12 are required, and the repository pins
 `pnpm@12.31.0` through `packageManager`. The usual local commands are shown
 below. The complete check runs the strict TypeScript typecheck, ESLint and the
-Vitest suite, which currently contains 116 passing tests across 13 test files.
+Vitest suite, which currently contains 118 passing tests across 13 test files.
 
 ```bash
 pnpm install
@@ -61,36 +61,6 @@ chasing. The intermediate certificate is therefore stored in
 `NODE_EXTRA_CA_CERTS=infra/certs/harica-geant-tls-ecc-1.pem pnpm watchdog --dry-run`.
 TLS verification is never disabled in the application; setting
 `NODE_TLS_REJECT_UNAUTHORIZED=0` is not a supported production setting.
-
-## Repository layout
-
-The pnpm workspace contains a shared contracts package, a validated data
-catalog, the domain engine, infrastructure adapters, observability helpers, the
-polling CLI and the GitHub webhook application. The directory tree below shows
-the main files.
-
-```text
-parthenope-watchdog/
-├── package.json                     # root scripts: check, watchdog, webhook
-├── pnpm-workspace.yaml              # packages/* and apps/*
-├── tsconfig.base.json               # strict + noUncheckedIndexedAccess + exactOptionalPropertyTypes
-├── vitest.config.ts
-├── eslint.config.js
-├── .env.example
-├── .github/workflows/watchdog.yml   # schedule every 20 minutes + workflow_dispatch
-├── docs/architecture.md             # Mermaid diagrams and design decisions
-├── infra/github-actions/            # state restore/persist scripts and notes
-├── infra/certs/                     # public TLS intermediate certificate and notes
-├── apps/
-│   ├── watcher-cli/                 # CLI entrypoint, argument parsing, run report
-│   └── github-app-webhook/          # HTTP receiver, HMAC, audit ledger, processor
-└── packages/
-    ├── contracts/                   # ports, events, domain types (no runtime deps)
-    ├── config-data/                 # JSON catalog, strict Zod schema, loader, env helpers
-    ├── core-engine/                 # diff strategies, event bus, router, use case
-    ├── adapters-infra/              # HTTP fetcher, extractor, storage, GitHub, ntfy, mock
-    └── observability/               # JSON logger with redaction and in-memory metrics
-```
 
 ## How it works
 
@@ -129,20 +99,30 @@ their bodies for the deterministic HTML marker
 returns a duplicate receipt instead of creating another issue. The issue is
 assigned to the users listed in `assignees` (empty by default, so nobody is
 hardcoded) and mentions them in the body when configured, so GitHub delivers a
-participation notification even when the user's watch setting is limited. On every new issue the adapter also reads the
-public stargazer list from `GET /repos/{owner}/{repo}/stargazers`, paginated and
-capped by `maxPages` and `maxMentions` (50 by default), removes duplicates and
-already-mentioned assignees, and appends the stargazers as a group mention in
-the issue body. This means people who star the repository do not need to be
-added individually: they are fetched and tagged automatically when a change
-notification is created. For organisation repositories, the `extraMentions`
-configuration accepts group handles such as `@organisation/team`; on a personal
-repository GitHub teams do not exist, so the automatic stargazer group is the
-available group mechanism. GitHub never exposes private stargazer email
-addresses, so stargazer notifications are GitHub mentions subject to each
-user's GitHub notification settings, not emails sent by the watchdog. The
-stargazer list is read at issue creation time, so someone who stars after an
-issue was created is not added retroactively to that old issue.
+participation notification even when the user's watch setting is limited.
+
+The adapter also reads the public stargazer list from
+`GET /repos/{owner}/{repo}/stargazers`, paginated up to `maxPages` with
+`perPage` entries, removes duplicates and already-mentioned assignees, and
+splits the remaining logins into chunks of at most `mentionsPerIssue` (50 by
+default). When one chunk is enough, the issue is created with the base event
+marker. When the stargazer list exceeds one chunk, the event is split across
+multiple issues up to `maxIssues` (10 by default, so up to 500 stargazers): each
+issue contains its own chunk of mentions, a unique part marker
+`<!-- parthenope-watchdog:event:{eventId}:part:{chunkNumber} -->` produced by
+`partMarkerTemplate`, and a title suffix from `partTitleSuffixTemplate`. On a
+retry, issues whose part marker already exists are skipped and only the missing
+parts are created, so a partial failure does not duplicate already delivered
+issues. This means people who star the repository do not need to be added
+individually and the 50-mention single-issue cap no longer limits the total
+reach. For organisation repositories, the `extraMentions` configuration accepts
+group handles such as `@organisation/team`; on a personal repository GitHub
+teams do not exist, so the automatic stargazer chunking is the available group
+mechanism. GitHub never exposes private stargazer email addresses, so stargazer
+notifications are GitHub mentions subject to each user's GitHub notification
+settings, not emails sent by the watchdog. The stargazer list is read at issue
+creation time, so someone who stars after an issue was created is not added
+retroactively to that old issue.
 
 The ntfy channel publishes a JSON message to `https://ntfy.sh` with the
 configured title, text, priority, tags and click URL pointing to the monitored
@@ -227,6 +207,36 @@ unless the run is a dry run or a test notification. The workflow uses
 `concurrency` to serialise runs and declares only `contents: write` and
 `issues: write` permissions.
 
+The runtime infrastructure is shown below.
+
+```mermaid
+flowchart LR
+  subgraph GitHub["GitHub (free public repository)"]
+    Cron["Actions schedule<br/>every 20 minutes<br/>workflow_dispatch"]
+    Runner["Ubuntu runner<br/>pnpm check + CLI<br/>NODE_EXTRA_CA_CERTS"]
+    State[("watchdog-state branch<br/>.watchdog-state/latest.json<br/>history + last-run.json")]
+    Artifact[("Actions artifact<br/>30 days, hidden files")]
+    Issues["GitHub Issues API<br/>issue + mentions"]
+    Notify["GitHub notifications<br/>Watch / mention settings"]
+  end
+
+  subgraph External["External free/public services"]
+    Site["uniparthenope.it<br/>HTML shell + JSON API<br/>+ PDF/media HEAD probes"]
+    Ntfy["ntfy.sh<br/>JSON push topic"]
+    Webhook["Optional webhook app<br/>HMAC + audit ledger"]
+  end
+
+  Cert["infra/certs<br/>GEANT TLS ECC 1<br/>public intermediate"] --> Runner
+  Cron --> Runner
+  Runner -->|"HTTPS with CA trust"| Site
+  Runner --> Issues
+  Issues --> Notify
+  Runner --> Ntfy
+  Runner <-->|"restore / persist via worktree"| State
+  Runner --> Artifact
+  GitHub -->|"signed webhooks"| Webhook
+```
+
 Deployment is straightforward. Push the repository to GitHub, keep the
 repository public so Actions minutes remain free, and confirm that the catalog
 repository owner and name match the actual repository or rely on the automatic
@@ -243,12 +253,15 @@ and the same secret, and verify the health endpoint and a ping event. Monitor th
 `last-run.json` report and the `watchdog-state` branch or artifacts; for a
 long-lived repository the state branch can be compacted periodically.
 
-## Real-world limits, security and final checklist
+## Operational constraints and verification
 
 GitHub does not expose private stargazer email addresses, so stargazers are
 notified through issue mentions rather than email, and only users listed in
 `assignees` are assigned to the issue; assigning requires repository access
-while mentioning notifies according to each user's GitHub settings. GitHub
+while mentioning notifies according to each user's GitHub settings. When more
+than `mentionsPerIssue` stargazers exist, the event is split across multiple
+issues with per-part markers so retries create only missing parts; the total is
+bounded by `mentionsPerIssue * maxIssues` (500 by default). GitHub
 rate limits, including primary and secondary limits, are handled by the GitHub
 client with `Retry-After` and `X-RateLimit-Reset` waits bounded by
 `maxRetryAfterMs`; requests beyond that bound fail explicitly instead of hanging.
@@ -260,23 +273,13 @@ does not provide conditional validators, so attachments are re-probed only when
 the content HTML changes, with a descriptive `User-Agent`, timeouts, retries
 with jitter, bounded response sizes and a probe concurrency of three.
 
-The final checklist is satisfied in prose: the monorepo uses pnpm workspaces and
-strict TypeScript including `noUncheckedIndexedAccess` and
-`exactOptionalPropertyTypes`; the data catalog is validated by strict Zod and
-covered by validation tests; the code implements the Strategy, Factory,
-Observer/Pub-Sub, Adapter and Template Method patterns; GitHub issues with
-assignment, mentions, automatic stargazer group tagging and dedupe plus free
-ntfy pushes are implemented as real adapters, with the mock restricted to local
-and test use and a contract test suite for `NotificationPort`; timeouts, retry
-with jitter, conditional validators, response size limits, GitHub rate limit
-handling and deterministic event identifiers provide resilience and
-idempotency; the webhook verifies HMAC signatures in a timing-safe way and keeps
-an idempotent audit ledger with audit-only star, watch and dispatch policies;
-the workflow runs every 20 minutes with manual dispatch, artifacts, state branch
-and minimal permissions; documentation is entirely in English prose with Mermaid
-diagrams; and the verification executed locally and on GitHub passed
-`pnpm check` with 116 tests, a live dry run extracting 20 attachments, a real
-test notification delivering GitHub issue and ntfy push, the workflow green on
-the runner, and the infrastructure shell scripts passing `bash -n`. The live
-TLS trust required for the runner is provided by the public intermediate
-certificate in `infra/certs`, and TLS verification remains enabled everywhere.
+Verification is executed locally and on GitHub. `pnpm check` runs the strict
+TypeScript typecheck, ESLint and the Vitest suite, which currently passes 118
+tests across 13 test files, including contract tests for `NotificationPort`,
+multi-issue stargazer chunking tests and partial-retry tests. A live dry run
+extracted 20 attachments from the university page, a real test notification
+delivered a GitHub issue and an ntfy push through the active workflow, the
+workflow completed green on the runner, and the infrastructure shell scripts
+pass `bash -n`. The live TLS trust required for the runner is provided by the
+public intermediate certificate in `infra/certs`, and TLS verification remains
+enabled everywhere.
