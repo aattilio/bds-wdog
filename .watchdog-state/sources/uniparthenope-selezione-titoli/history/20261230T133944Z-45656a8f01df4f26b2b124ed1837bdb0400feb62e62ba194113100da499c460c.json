@@ -1,0 +1,255 @@
+{
+  "schemaVersion": 1,
+  "snapshotId": "45656a8f01df4f26b2b124ed1837bdb0400feb62e62ba194113100da499c460c",
+  "sourceId": "uniparthenope-selezione-titoli",
+  "capturedAt": "2026-12-30T13:39:44.754Z",
+  "targetUrl": "https://www.uniparthenope.it/Portale-Ateneo/articolo/SELEZIONE_PER_TITOLI_COLLABORAZI3b8c2d0cce724c1893e6c311d286c188",
+  "title": "SELEZIONE PER TITOLI COLLABORAZIONI PART-TIME - A.A. 2024/2025",
+  "pageHtmlSha256": "1260dc9a956596258d7b6965768bf55b371e47b48d0ac050bb287bac33833f83",
+  "contentHtmlSha256": "b9816be9cc39218cd4c479961a2a34f25211f64613b5687ed3c9fd790e8fb2ac",
+  "domText": "E’ indetta per l’A.A. 2024/2025 la selezione, per titoli, per n. 130 collaborazioni part-time così ripartite:\nselezione A): n. 101 collaborazioni destinate a studenti iscritti ai corsi di laurea (di durata triennale)\nselezione B): n. 21 collaborazioni destinate a studenti iscritti ai corsi di laurea magistrale (di durata biennale)\nselezione C): n. 8 collaborazioni destinate a studenti iscritti al corso di laurea magistrale a ciclo unico (di durata quinquennale)\nBando\nD.R. n.822/2025 - Bando Part-Time - Errata Corrige\nDecreto n.936/2025 - Nomina Commissione\nElenco Idonei provvisori - 21-01-2026\nElenco Esclusi - 21-01-2026 - termine di scadenza per eventuali ricorsi – 02/02/2026\nElenco idonei definitivo\nElenco esclusi definitivo\nAvviso convocazione studenti vincitori\nI Avviso scorrimento\nII Avviso scorrimento\nIII Avviso scorrimento\nIV Avviso scorrimento\nV Avviso scorrimento\nVI_ Avviso di RINVIO DATA CONVOCAZIONE\nVII Avviso scorrimento\nVIII Avviso scorrimento\nX Avviso scorrimento\nXI Avviso scorrimento\nXII Avviso scorrimento\nXIII Avviso scorrimento\nXIV Avviso scorrimento\nXV Avviso scorrimento",
+  "domTextSha256": "c66f78803c9a2064e9f0789ed05a70ee906db071b80d97fa0a9ab7a6a78c0bf3",
+  "metadata": {
+    "articoliId": 2482,
+    "titolo": "SELEZIONE PER TITOLI COLLABORAZIONI PART-TIME - A.A. 2024/2025",
+    "dataCreazione": 1759147475000,
+    "dataModifica": 1796221899000,
+    "dataPubblicazione": 1759147475000,
+    "tipoStatoArticoloDescrizione": "PUBBLICATO",
+    "tipoArticoloDescrizione": "Bandi",
+    "autore": "Alessandro Della Monica",
+    "riepilogo": "SELEZIONE PER TITOLI COLLABORAZIONI PART-TIME - A.A. 2024/2025"
+  },
+  "attachments": [
+    {
+      "url": "https://www.uniparthenope.it:8443/ParthenopePortaleDidatticaRest/rest/render/media/72630bbcd33f4426a43d1b2c331eb2c5",
+      "label": "Bando",
+      "contentType": "application/pdf",
+      "contentLength": null,
+      "etag": null,
+      "lastModified": null,
+      "contentDisposition": "inline; filename*=UTF-8''BANDO%202024_2025%20-_signed.pdf",
+      "fingerprint": "7590139811898df259c0d26ec80c1e13d0f93c7bf6dd2baf6cbea014c3e6836b",
+      "probeStatus": "verified"
+    },
+    {
+      "url": "https://www.uniparthenope.it:8443/ParthenopePortaleDidatticaRest/rest/render/media/729715438de547c6b21cd850f80157a9",
+      "label": "D.R. n.822/2025",
+      "contentType": "application/pdf",
+      "contentLength": null,
+      "etag": null,
+      "lastModified": null,
+      "contentDisposition": "inline; filename*=UTF-8''Errata%20Corrige%20Bando%20part-time%20-%20refuso_signed.pdf",
+      "fingerprint": "9076673291822619d3cfd41f2b72a39af1df38fa6e55e3aa8b7d6151897bc170",
+      "probeStatus": "verified"
+    },
+    {
+      "url": "https://www.uniparthenope.it:8443/ParthenopePortaleDidatticaRest/rest/render/media/c6ff941074e247fca3092bed37c84064",
+      "label": "Decreto n.936/2025 - Nomina Commissione",
+      "contentType": "application/pdf",
+      "contentLength": null,
+      "etag": null,
+      "lastModified": null,
+      "contentDisposition": "inline; filename*=UTF-8''DECRETO%20NOMINA%20Commissione%202024_2025_signed.pdf",
+      "fingerprint": "0f853dfde271a4c73a9a1f8600745f3bde49173c9673f4d8e185e57fa2b8e155",
+      "probeStatus": "verified"
+    },
+    {
+      "url": "https://www.uniparthenope.it:8443/ParthenopePortaleDidatticaRest/rest/render/media/a251627685bc47109aa62f684237033a",
+      "label": "Elenco Idonei provvisori - 21-01-2026",
+      "contentType": "application/pdf",
+      "contentLength": null,
+      "etag": null,
+      "lastModified": null,
+      "contentDisposition": "inline; filename*=UTF-8''idonei%20provvisori%20anonimo%20per%20sito_signed.pdf",
+      "fingerprint": "665e1d13fb73ec8d443421482897c9721dd7fbe0b912587cf5053816e834108e",
+      "probeStatus": "verified"
+    },
+    {
+      "url": "https://www.uniparthenope.it:8443/ParthenopePortaleDidatticaRest/rest/render/media/4997994b0efa4c0ba108a4adf59d45f6",
+      "label": "Elenco Esclusi - 21-01-2026",
+      "contentType": "application/pdf",
+      "contentLength": null,
+      "etag": null,
+      "lastModified": null,
+      "contentDisposition": "inline; filename*=UTF-8''esclusi%20anonimi%20per%20sito_signed.pdf",
+      "fingerprint": "62d377f60b70d63d7ca253e6f7308c2ab207169b3544a4d76884130be2e0633a",
+      "probeStatus": "verified"
+    },
+    {
+      "url": "https://www.uniparthenope.it:8443/ParthenopePortaleDidatticaRest/rest/render/mediaDownloadByFileName/IDONEI%20%20DEFINITIVO%20anonimo%20per%20sito_signed.pdf",
+      "label": "Elenco idonei definitivo",
+      "contentType": "application/pdf",
+      "contentLength": null,
+      "etag": null,
+      "lastModified": null,
+      "contentDisposition": "inline; filename*=UTF-8''IDONEI%20%20DEFINITIVO%20anonimo%20per%20sito_signed.pdf",
+      "fingerprint": "9c188a10c858981f260c1e787e6d832e8dc5d45c989613ad492527f93fdbdead",
+      "probeStatus": "verified"
+    },
+    {
+      "url": "https://www.uniparthenope.it:8443/ParthenopePortaleDidatticaRest/rest/render/mediaDownloadByFileName/ESCLUSI%20DEFINITIVO%20anonimi%20per%20sito_signed.pdf",
+      "label": "Elenco esclusi definitivo",
+      "contentType": "application/pdf",
+      "contentLength": null,
+      "etag": null,
+      "lastModified": null,
+      "contentDisposition": "inline; filename*=UTF-8''ESCLUSI%20DEFINITIVO%20anonimi%20per%20sito_signed.pdf",
+      "fingerprint": "e707555c8edc5be45b77229a4b5e54c91e9e2608c09e55daed89042fd1e52521",
+      "probeStatus": "verified"
+    },
+    {
+      "url": "https://www.uniparthenope.it:8443/ParthenopePortaleDidatticaRest/rest/render/mediaDownloadByFileName/Avviso%20di%20convocazione_bando_part-time.pdf",
+      "label": "Avviso convocazione studenti vincitori",
+      "contentType": "application/pdf",
+      "contentLength": null,
+      "etag": null,
+      "lastModified": null,
+      "contentDisposition": "inline; filename*=UTF-8''Avviso%20di%20convocazione_bando_part-time.pdf",
+      "fingerprint": "be562bf5392c0cb152611a53c1587d3877c88ff434e231cdc8166cf483963757",
+      "probeStatus": "verified"
+    },
+    {
+      "url": "https://www.uniparthenope.it:8443/ParthenopePortaleDidatticaRest/rest/render/mediaDownloadByFileName/II%20Avviso%20di%20convocazione.pdf",
+      "label": "I Avviso scorrimento",
+      "contentType": "application/pdf",
+      "contentLength": null,
+      "etag": null,
+      "lastModified": null,
+      "contentDisposition": "inline; filename*=UTF-8''II%20Avviso%20di%20convocazione.pdf",
+      "fingerprint": "2e8c88fe58bdf875bee6cedcf94b53b37e96ad5777029e4109ce5331dc504003",
+      "probeStatus": "verified"
+    },
+    {
+      "url": "https://www.uniparthenope.it:8443/ParthenopePortaleDidatticaRest/rest/render/mediaDownloadByFileName/II_%20Avviso%20di%20convocazione%20scorrimento%20graduatorie%20part-time.pdf",
+      "label": "II Avviso scorrimento",
+      "contentType": "application/pdf",
+      "contentLength": null,
+      "etag": null,
+      "lastModified": null,
+      "contentDisposition": "inline; filename*=UTF-8''II_%20Avviso%20di%20convocazione%20scorrimento%20graduatorie%20part-time.pdf",
+      "fingerprint": "2297521f1c3547ab984be4fb4cba030cd055cc2df770736f6b12cb9e09e3b243",
+      "probeStatus": "verified"
+    },
+    {
+      "url": "https://www.uniparthenope.it:8443/ParthenopePortaleDidatticaRest/rest/render/mediaDownloadByFileName/III_%20Avviso%20di%20convocazione%20-%20scorrimento%20graduatoria%20idonei%20f.to.pdf",
+      "label": "III Avviso scorrimento",
+      "contentType": "application/pdf",
+      "contentLength": null,
+      "etag": null,
+      "lastModified": null,
+      "contentDisposition": "inline; filename*=UTF-8''III_%20Avviso%20di%20convocazione%20-%20scorrimento%20graduatoria%20idonei%20f.to.pdf",
+      "fingerprint": "5a551feff89602be42fa21890f6e36d36a285fff47c35c478bea4cfd3e5ab68b",
+      "probeStatus": "verified"
+    },
+    {
+      "url": "https://www.uniparthenope.it:8443/ParthenopePortaleDidatticaRest/rest/render/mediaDownloadByFileName/IV_%20Avviso%20di%20convocazione%20-%20scorrimento%20graduatoria%20idonei%20f.to.pdf",
+      "label": "IV Avviso scorrimento",
+      "contentType": "application/pdf",
+      "contentLength": null,
+      "etag": null,
+      "lastModified": null,
+      "contentDisposition": "inline; filename*=UTF-8''IV_%20Avviso%20di%20convocazione%20-%20scorrimento%20graduatoria%20idonei%20f.to.pdf",
+      "fingerprint": "1b1fe7bb416d6a98e32bff96edb4155d7c7be8ebc370ed2591483997006732a1",
+      "probeStatus": "verified"
+    },
+    {
+      "url": "https://www.uniparthenope.it:8443/ParthenopePortaleDidatticaRest/rest/render/mediaDownloadByFileName/V_%20Avviso%20di%20convocazione%20-%20scorrimento%20graduatoria%20idonei%20f.to.pdf",
+      "label": "V Avviso scorrimento",
+      "contentType": "application/pdf",
+      "contentLength": null,
+      "etag": null,
+      "lastModified": null,
+      "contentDisposition": "inline; filename*=UTF-8''V_%20Avviso%20di%20convocazione%20-%20scorrimento%20graduatoria%20idonei%20f.to.pdf",
+      "fingerprint": "8fce9043f76b4147ec78644115d88d7ae13604afa47457afbbe27bfd23eabb1d",
+      "probeStatus": "verified"
+    },
+    {
+      "url": "https://www.uniparthenope.it:8443/ParthenopePortaleDidatticaRest/rest/render/mediaDownloadByFileName/VI_%20Avviso%20di%20RINVIO%20DATA%20CONVOCAZIONE%20%20-%20scorrimento%20graduatoria%20idonei%20f.to.pdf",
+      "label": "VI_ Avviso di RINVIO DATA CONVOCAZIONE",
+      "contentType": "application/pdf",
+      "contentLength": null,
+      "etag": null,
+      "lastModified": null,
+      "contentDisposition": "inline; filename*=UTF-8''VI_%20Avviso%20di%20RINVIO%20DATA%20CONVOCAZIONE%20%20-%20scorrimento%20graduatoria%20idonei%20f.to.pdf",
+      "fingerprint": "1d22afbe52348b905342670e5b8235f34dca188e4e2a501460735914e8a46f51",
+      "probeStatus": "verified"
+    },
+    {
+      "url": "https://www.uniparthenope.it:8443/ParthenopePortaleDidatticaRest/rest/render/mediaDownloadByFileName/VIII_%20Avviso%20di%20convocazione%20-%20scorrimento%20graduatoria%20idonei.pdf",
+      "label": "VIII Avviso scorrimento",
+      "contentType": "application/pdf",
+      "contentLength": null,
+      "etag": null,
+      "lastModified": null,
+      "contentDisposition": "inline; filename*=UTF-8''VIII_%20Avviso%20di%20convocazione%20-%20scorrimento%20graduatoria%20idonei.pdf",
+      "fingerprint": "7221360dc4acb668c059de7eca9efc3af764ddb1aec6f60f1e6e5746c1493111",
+      "probeStatus": "verified"
+    },
+    {
+      "url": "https://www.uniparthenope.it:8443/ParthenopePortaleDidatticaRest/rest/render/mediaDownloadByFileName/X_Avviso_convocazione_scorrimento_graduatoria_idonei%20f.to.pdf",
+      "label": "X Avviso scorrimento",
+      "contentType": "application/pdf",
+      "contentLength": null,
+      "etag": null,
+      "lastModified": null,
+      "contentDisposition": "inline; filename*=UTF-8''X_Avviso_convocazione_scorrimento_graduatoria_idonei%20f.to.pdf",
+      "fingerprint": "fc6ecbd4ff09bf30f36708c52c4c063b5bcc778ac5e32f680a3b47542c978bd2",
+      "probeStatus": "verified"
+    },
+    {
+      "url": "https://www.uniparthenope.it:8443/ParthenopePortaleDidatticaRest/rest/render/mediaDownloadByFileName/XI_%20Avviso%20di%20convocazione%20-%20scorrimento%20graduatoria%20idonei%20f.to%20(1).pdf",
+      "label": "XI Avviso scorrimento",
+      "contentType": "application/pdf",
+      "contentLength": null,
+      "etag": null,
+      "lastModified": null,
+      "contentDisposition": "inline; filename*=UTF-8''XI_%20Avviso%20di%20convocazione%20-%20scorrimento%20graduatoria%20idonei%20f.to%20%281%29.pdf",
+      "fingerprint": "f03cc162337e4438e9909e16a3a571d97a58c399ea9f73211236b7cf92ef5394",
+      "probeStatus": "verified"
+    },
+    {
+      "url": "https://www.uniparthenope.it:8443/ParthenopePortaleDidatticaRest/rest/render/mediaDownloadByFileName/XII_%20Avviso%20di%20convocazione%20-%20scorrimento%20graduatoria%20idonei%20f.to%20(1).pdf",
+      "label": "XII Avviso scorrimento",
+      "contentType": "application/pdf",
+      "contentLength": null,
+      "etag": null,
+      "lastModified": null,
+      "contentDisposition": "inline; filename*=UTF-8''XII_%20Avviso%20di%20convocazione%20-%20scorrimento%20graduatoria%20idonei%20f.to%20%281%29.pdf",
+      "fingerprint": "20807400581c48b0c3e99b7d09a7f7a111fe114bd6a94faf11e0bfb47c6eaaeb",
+      "probeStatus": "verified"
+    },
+    {
+      "url": "https://www.uniparthenope.it:8443/ParthenopePortaleDidatticaRest/rest/render/mediaDownloadByFileName/XIII_%20Avviso%20di%20convocazione%20-%20scorrimento%20graduatoria%20idonei.pdf",
+      "label": "XIII Avviso scorrimento",
+      "contentType": "application/pdf",
+      "contentLength": null,
+      "etag": null,
+      "lastModified": null,
+      "contentDisposition": "inline; filename*=UTF-8''XIII_%20Avviso%20di%20convocazione%20-%20scorrimento%20graduatoria%20idonei.pdf",
+      "fingerprint": "d84adc192fa9cc4bbc83f32e630b00b05ab1ce40c4fe46392ca41401618d1d30",
+      "probeStatus": "verified"
+    },
+    {
+      "url": "https://www.uniparthenope.it:8443/ParthenopePortaleDidatticaRest/rest/render/mediaDownloadByFileName/XIV_%20Avviso%20di%20convocazione%20-%20scorrimento%20graduatoria%20idonei.pdf",
+      "label": "XIV Avviso scorrimento",
+      "contentType": "application/pdf",
+      "contentLength": null,
+      "etag": null,
+      "lastModified": null,
+      "contentDisposition": "inline; filename*=UTF-8''XIV_%20Avviso%20di%20convocazione%20-%20scorrimento%20graduatoria%20idonei.pdf",
+      "fingerprint": "263270d96f8c330974d3b62a6cfbb23db937f886835327f3581b760165d81467",
+      "probeStatus": "verified"
+    }
+  ],
+  "validators": {
+    "page": {
+      "etag": "\"4784-660020a932d0d-gzip\"",
+      "lastModified": "Wed, 11 Nov 2026 15:42:23 GMT"
+    },
+    "content": {
+      "etag": null,
+      "lastModified": null
+    }
+  }
+}
