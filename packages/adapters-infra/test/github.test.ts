@@ -116,6 +116,23 @@ describe("GitHubIssuesClient", () => {
     });
   });
 
+  it("passes assignees to GitHub when provided", async () => {
+    const recorded = queueFetch([jsonResponse(ISSUE, 201)]);
+    const client = makeClient(recorded.fetchFn);
+    await client.createIssue({
+      title: "Titolo",
+      body: "Corpo",
+      labels: ["watchdog"],
+      assignees: ["aattilio"],
+    });
+    expect(parseRequestBody(recorded.calls[0]?.init)).toEqual({
+      title: "Titolo",
+      body: "Corpo",
+      labels: ["watchdog"],
+      assignees: ["aattilio"],
+    });
+  });
+
   it("waits for primary rate limit reset and retries", async () => {
     const resetSeconds = Math.floor(new Date("2026-01-02T10:00:05.000Z").getTime() / 1000);
     const recorded = queueFetch([
@@ -273,13 +290,16 @@ describe("GithubNativeWatchAdapter", () => {
       title: string;
       body: string;
       labels: string[];
+      assignees: string[];
     };
     expect(createBody.title).toContain("pagina aggiornata");
     expect(createBody.body).toContain(event.targetUrl);
     expect(createBody.body).toContain(`<!-- parthenope-watchdog:event:${event.eventId} -->`);
     expect(createBody.body).toContain("content-text");
+    expect(createBody.body).toContain("@aattilio");
     expect(createBody.labels).toEqual(channelConfig.labels);
     expect(createBody.labels).toContain(channelConfig.dedupeLabel);
+    expect(createBody.assignees).toEqual(channelConfig.assignees);
   });
 
   it("does not create a duplicate issue when an existing issue contains the event marker", async () => {

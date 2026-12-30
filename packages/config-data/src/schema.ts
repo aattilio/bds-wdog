@@ -170,6 +170,7 @@ const githubNativeChannelSchema = z.strictObject({
   delivery: z.literal("issue"),
   labels: z.array(z.string().min(1)).min(1),
   dedupeLabel: z.string().min(1),
+  assignees: z.array(z.string().regex(/^[A-Za-z0-9-]+$/)).max(10),
   searchState: z.literal("all"),
   searchPerPage: z.number().int().min(1).max(100),
   dedupeMarkerTemplate: templateSchema,

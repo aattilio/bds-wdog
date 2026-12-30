@@ -58,10 +58,66 @@ function buildLogger(config: AppConfig, io: CliIo): JsonLogger {
   });
 }
 
+async function sendTestNotification(
+  config: AppConfig,
+  io: CliIo,
+  logger: LoggerPort,
+  metrics: InMemoryMetrics,
+  clock: ReturnType<typeof systemClock>,
+): Promise<number> {
+  const composition = createNotificationComposition({
+    config,
+    env: io.env,
+    clock,
+    logger,
+    metrics,
+  });
+  logger.info("test-notification mode: sending synthetic event without touching state", {
+    channels: composition.selectedChannels,
+  });
+  if (composition.mockAdapter !== null) {
+    logger.warn("MOCK notification adapter is active: no real GitHub issue or email is sent");
+  }
+  const now = (io.now ?? (() => new Date()))();
+  const event: PageChangedEvent = {
+    eventId: `test-${now.getTime()}`,
+    type: "PageChangedEvent",
+    sourceId: config.source.id,
+    sourceName: config.source.name,
+    targetUrl: config.source.targetUrl,
+    detectedAt: now.toISOString(),
+    previousSnapshotId: "test-previous",
+    currentSnapshotId: "test-current",
+    title: `Test notifica: ${config.source.name}`,
+    diffs: [
+      {
+        strategyId: "test-notification",
+        kind: "html-hash",
+        changed: true,
+        summary: "Evento sintetico per verificare la consegna del canale",
+        details: [
+          {
+            field: "test",
+            kind: "modified",
+            before: "stato precedente simulato",
+            after: "stato aggiornato simulato",
+          },
+        ],
+      },
+    ],
+  };
+  const report = await composition.router.notify(event);
+  io.stdout(JSON.stringify(report, null, 2));
+  return report.ok ? 0 : 2;
+}
+
 async function execute(args: CliArgs, config: AppConfig, io: CliIo): Promise<number> {
   const logger: LoggerPort = buildLogger(config, io);
   const metrics = new InMemoryMetrics();
   const clock = systemClock();
+  if (args.testNotification) {
+    return sendTestNotification(config, io, logger, metrics, clock);
+  }
   const fetcher = new ResilientHttpFetcher({
     clock,
     logger: logger.child({ component: "http-fetcher" }),

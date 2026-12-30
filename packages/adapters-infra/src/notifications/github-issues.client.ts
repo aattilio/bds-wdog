@@ -36,6 +36,7 @@ export interface CreateIssueParams {
   readonly title: string;
   readonly body: string;
   readonly labels: readonly string[];
+  readonly assignees?: readonly string[];
 }
 
 export interface GitHubIssuesClientOptions {
@@ -155,10 +156,12 @@ export class GitHubIssuesClient {
   }
 
   public async createIssue(params: CreateIssueParams): Promise<GitHubIssue> {
+    const assignees = params.assignees ?? [];
     const payload = await this.request("POST", "", {
       title: params.title,
       body: params.body,
       labels: params.labels,
+      ...(assignees.length === 0 ? {} : { assignees }),
     });
     return parseIssue(payload);
   }

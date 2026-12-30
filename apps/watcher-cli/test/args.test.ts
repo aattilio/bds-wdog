@@ -32,6 +32,7 @@ describe("watcher-cli argument parsing", () => {
       configPath: null,
       stateDir: DEFAULT_STATE_DIR,
       dryRun: false,
+      testNotification: false,
       help: false,
     });
   });
@@ -43,7 +44,12 @@ describe("watcher-cli argument parsing", () => {
       configPath: "custom.json",
       stateDir: "/tmp/state",
       dryRun: true,
+      testNotification: false,
       help: false,
+    });
+    expect(parseArgs(["--test-notification"], {})).toMatchObject({
+      dryRun: false,
+      testNotification: true,
     });
     expect(parseArgs(["-h"], {})).toMatchObject({ help: true });
     expect(parseArgs([], { WATCHDOG_STATE_DIR: "/var/lib/watchdog" })).toMatchObject({
@@ -56,6 +62,7 @@ describe("watcher-cli argument parsing", () => {
       configPath: null,
       stateDir: "/tmp/state",
       dryRun: true,
+      testNotification: false,
       help: false,
     });
   });
@@ -83,6 +90,23 @@ describe("watcher-cli entrypoint", () => {
     expect(code).toBe(1);
     expect(capture.stderr.join("\n")).toContain("Unknown argument: --bogus");
     expect(capture.stderr.join("\n")).toContain("Usage:");
+  });
+
+  it("sends a synthetic test event through the mock channel without touching state", async () => {
+    const capture = captureIo({
+      NODE_ENV: "development",
+      WATCHDOG_CHANNELS: "mock",
+      WATCHDOG_STATE_DIR: "/tmp/opencode/should-not-be-created",
+    });
+    const code = await runCli(["--test-notification"], capture.io);
+    expect(code).toBe(0);
+    const report = JSON.parse(capture.stdout.join("\n")) as {
+      ok: boolean;
+      receipts: { channel: string; status: string }[];
+    };
+    expect(report.ok).toBe(true);
+    expect(report.receipts[0]).toMatchObject({ channel: "mock", status: "delivered" });
+    expect(capture.stderr.join("\n")).toContain("test-notification mode");
   });
 
   it("reports configuration load failures as structured JSON and exits 1", async () => {

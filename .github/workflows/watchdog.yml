@@ -11,6 +11,11 @@ on:
         required: false
         type: boolean
         default: false
+      test_notification:
+        description: "Send a synthetic test event through configured channels (does not fetch or save state)"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -67,8 +72,11 @@ jobs:
           # verified public GEANT TLS ECC 1 intermediate bundled in this repo.
           NODE_EXTRA_CA_CERTS: ${{ github.workspace }}/infra/certs/harica-geant-tls-ecc-1.pem
           DRY_RUN: ${{ inputs.dry_run }}
+          TEST_NOTIFICATION: ${{ inputs.test_notification }}
         run: |
-          if [ "${DRY_RUN:-false}" = "true" ]; then
+          if [ "${TEST_NOTIFICATION:-false}" = "true" ]; then
+            pnpm watchdog --test-notification
+          elif [ "${DRY_RUN:-false}" = "true" ]; then
             pnpm watchdog --state-dir "$WATCHDOG_STATE_DIR" --dry-run
           else
             pnpm watchdog --state-dir "$WATCHDOG_STATE_DIR"
@@ -85,5 +93,5 @@ jobs:
           retention-days: 30
 
       - name: Persist state on watchdog-state branch
-        if: always() && inputs.dry_run != true && env.WATCHDOG_STATE_WORKTREE != ''
+        if: always() && inputs.dry_run != true && inputs.test_notification != true && env.WATCHDOG_STATE_WORKTREE != ''
         run: bash infra/github-actions/persist-state.sh

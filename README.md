@@ -36,8 +36,9 @@ Requisiti: Node.js >= 22, pnpm 12 (`packageManager: pnpm@12.31.0`).
 
 ```bash
 pnpm install
-pnpm check                      # typecheck + lint + test (117 test)
+pnpm check                      # typecheck + lint + test (119 test)
 pnpm watchdog --dry-run         # fetch + estrazione + diff, nessuna scrittura/notifica
+pnpm watchdog --test-notification  # invia un evento sintetico sui canali configurati
 pnpm watchdog --state-dir .watchdog-state
 ```
 
@@ -148,7 +149,7 @@ canale attivo, chiavi sconosciute) falliscono con `ConfigValidationError`.
 
 | Canale | Tipo | Comportamento | Note |
 | --- | --- | --- | --- |
-| `github-native-watch` | reale | Crea una issue nella repo configurata; prima cerca per label un’issue con marker `<!-- parthenope-watchdog:event:{eventId} -->` e restituisce `duplicate` se esiste. | GitHub invia le proprie notifiche a chi ha impostato Watch sulla repo/issues. |
+| `github-native-watch` | reale | Crea una issue nella repo configurata, la assegna agli utenti in `assignees` (default `aattilio`) e li menziona nel corpo; prima cerca per label un’issue con marker `<!-- parthenope-watchdog:event:{eventId} -->` e restituisce `duplicate` se esiste. | Assegnazione e menzione generano una notifica GitHub anche con Watch impostato su “solo partecipazioni”; GitHub invia poi email/push secondo le impostazioni account. |
 | `optin-email` | reale | `POST` verso endpoint Resend-compatible con header `Idempotency-Key: parthenope-watchdog:{eventId}`; destinatari solo da lista esplicita (`recipients` in JSON o `WATCHDOG_OPTIN_EMAILS`). | Senza destinatari → `skipped`; con destinatari ma senza API key → `failed`. |
 | `mock` | solo test/local | Nessuna I/O di rete, registra ricevute simulate. | Rifiutato se `NODE_ENV=production` (sia dall'adapter sia dalla factory). |
 
@@ -233,7 +234,11 @@ Passi: checkout (`fetch-depth: 0`), setup pnpm/Node 24, `pnpm install
 --frozen-lockfile`, `pnpm check`, ripristino branch `watchdog-state` in un
 worktree, esecuzione `pnpm watchdog`, upload artifact `.watchdog-state` (anche in
 caso di errore), commit/push stato sul branch `watchdog-state` (solo fuori
-dry-run). `workflow_dispatch` supporta input booleano `dry_run`.
+dry-run). `workflow_dispatch` supporta gli input booleani `dry_run` e
+`test_notification`: quest’ultimo crea una issue reale di prova assegnata e
+menzionata senza scaricare la pagina né modificare lo stato. In locale si può
+usare `pnpm watchdog --test-notification` (con `WATCHDOG_CHANNELS=mock` non
+invia nulla all’esterno).
 
 ### Passi di deploy
 
@@ -278,7 +283,7 @@ dry-run). `workflow_dispatch` supporta input booleano `dry_run`.
   `watchdog-state`, `concurrency`, permessi minimi.
 - [x] Documentazione italiana, diagrammi Mermaid, `.env.example`, redaction log.
 - [x] Verifiche eseguite: `pnpm typecheck`, `pnpm lint`, `pnpm test`
-  (13 file, 117 test verdi), prova live `pnpm watchdog --dry-run` con
+  (13 file, 119 test verdi), prova live `pnpm watchdog --dry-run` con
   estrazione reale (20 allegati rilevati) e script infra verificati con
   `bash -n`.
 - [x] Workflow GitHub Actions verificato end-to-end sul runner (TLS con

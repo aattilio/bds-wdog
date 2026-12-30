@@ -81,7 +81,12 @@ export class GithubNativeWatchAdapter implements NotificationPort {
       const variables = buildTemplateVariables(event);
       const marker = renderTemplate(this.config.dedupeMarkerTemplate, variables);
       const title = renderTemplate(this.config.titleTemplate, variables);
-      let body = renderTemplate(this.config.bodyTemplate, { ...variables, dedupeMarker: marker });
+      const assigneeMentions = this.config.assignees.map((login) => `@${login}`).join(" ");
+      let body = renderTemplate(this.config.bodyTemplate, {
+        ...variables,
+        dedupeMarker: marker,
+        assigneeMentions,
+      });
       if (!body.includes(marker)) {
         body = `${body}\n\n${marker}`;
       }
@@ -108,17 +113,26 @@ export class GithubNativeWatchAdapter implements NotificationPort {
       const labels = this.config.labels.includes(this.config.dedupeLabel)
         ? this.config.labels
         : [...this.config.labels, this.config.dedupeLabel];
-      const issue = await this.client.createIssue({ title, body, labels });
+      const issue = await this.client.createIssue({
+        title,
+        body,
+        labels,
+        assignees: this.config.assignees,
+      });
       this.logger.info("GitHub issue created for native watchers", {
         eventId: event.eventId,
         issue: issue.number,
         htmlUrl: issue.htmlUrl,
+        assignees: this.config.assignees,
       });
       return {
         ...base,
         status: "delivered",
         externalId: issue.htmlUrl,
-        detail: `GitHub issue #${issue.number} created; GitHub notifies users watching this repository for issues`,
+        detail:
+          this.config.assignees.length > 0
+            ? `GitHub issue #${issue.number} created and assigned to ${this.config.assignees.join(", ")}; GitHub notifies assignees and watchers`
+            : `GitHub issue #${issue.number} created; GitHub notifies users watching this repository for issues`,
       };
     } catch (error: unknown) {
       const detail = error instanceof Error ? error.message : String(error);

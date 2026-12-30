@@ -166,11 +166,12 @@
           "delivery": "issue",
           "labels": ["watchdog", "page-changed"],
           "dedupeLabel": "watchdog",
+          "assignees": ["aattilio"],
           "searchState": "all",
           "searchPerPage": 50,
           "dedupeMarkerTemplate": "<!-- parthenope-watchdog:event:{eventId} -->",
           "titleTemplate": "[Watchdog] {sourceName}: pagina aggiornata",
-          "bodyTemplate": "## {sourceName}: modifica rilevata\n\n- **Pagina:** {targetUrl}\n- **Rilevato il:** {detectedAt}\n- **Evento:** `{eventId}`\n\n### Diff deterministico\n{changesMarkdown}\n\n{dedupeMarker}"
+          "bodyTemplate": "## {sourceName}: modifica rilevata\n\n{assigneeMentions}\n\n- **Pagina:** {targetUrl}\n- **Rilevato il:** {detectedAt}\n- **Evento:** `{eventId}`\n\n### Diff deterministico\n{changesMarkdown}\n\n{dedupeMarker}"
         },
         "optin-email": {
           "enabled": true,

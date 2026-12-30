@@ -11,6 +11,7 @@ export interface CliArgs {
   readonly configPath: string | null;
   readonly stateDir: string;
   readonly dryRun: boolean;
+  readonly testNotification: boolean;
   readonly help: boolean;
 }
 
@@ -22,6 +23,7 @@ export function parseArgs(argv: readonly string[], env: CliEnvironment): CliArgs
   let configPath: string | null = null;
   let stateDir = env.WATCHDOG_STATE_DIR ?? DEFAULT_STATE_DIR;
   let dryRun = false;
+  let testNotification = false;
   let help = false;
 
   for (let index = 0; index < argv.length; index += 1) {
@@ -35,6 +37,9 @@ export function parseArgs(argv: readonly string[], env: CliEnvironment): CliArgs
         break;
       case "--dry-run":
         dryRun = true;
+        break;
+      case "--test-notification":
+        testNotification = true;
         break;
       case "--help":
       case "-h":
@@ -63,7 +68,7 @@ export function parseArgs(argv: readonly string[], env: CliEnvironment): CliArgs
     }
   }
 
-  return { configPath, stateDir, dryRun, help };
+  return { configPath, stateDir, dryRun, testNotification, help };
 }
 
 export const USAGE = `Parthenope Watchdog - CLI
@@ -78,6 +83,8 @@ Options:
   --state-dir <path>   Directory for snapshots and run reports
                        (default: $WATCHDOG_STATE_DIR or .watchdog-state)
   --dry-run            Fetch, extract and diff without saving state or notifying
+  --test-notification  Send a synthetic event through the configured channels
+                       to verify delivery; does not fetch or modify state
   --help, -h           Show this help
 
 Exit codes:
