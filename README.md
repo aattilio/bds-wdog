@@ -194,7 +194,7 @@ length so authorization headers and tokens are never written to logs.
 ## GitHub Actions workflow and deployment
 
 The active workflow is [`.github/workflows/watchdog.yml`](.github/workflows/watchdog.yml).
-It runs every 20 minutes and can also be dispatched manually with two boolean
+It runs once a day at 11:00 UTC (12:00 in Italy during CET winter time, 13:00 during CEST summer time) and can also be dispatched manually with two boolean
 inputs: `dry_run` performs fetch, extraction and diff without writing state or
 sending notifications, and `test_notification` sends a synthetic event through
 the configured channels without fetching the page or touching state. Each run
@@ -212,7 +212,7 @@ The runtime infrastructure is shown below.
 ```mermaid
 flowchart LR
   subgraph GitHub["GitHub (free public repository)"]
-    Cron["Actions schedule<br/>every 20 minutes<br/>workflow_dispatch"]
+    Cron["Actions schedule<br/>daily 11:00 UTC<br/>workflow_dispatch"]
     Runner["Ubuntu runner<br/>pnpm check + CLI<br/>NODE_EXTRA_CA_CERTS"]
     State[("watchdog-state branch<br/>.watchdog-state/latest.json<br/>history + last-run.json")]
     Artifact[("Actions artifact<br/>30 days, hidden files")]

@@ -36,7 +36,7 @@ discarded to avoid noise.
 ```mermaid
 flowchart LR
   subgraph GH["GitHub"]
-    Cron["Actions: schedule every 20 min<br/>+ workflow_dispatch"]
+    Cron["Actions: schedule daily 11:00 UTC<br/>+ workflow_dispatch"]
     StateBranch[("branch watchdog-state<br/>latest.json + history + report")]
     Issues["Issues API"]
     GHMail["GitHub notifications<br/>(Watch/assignee/mention settings)"]
@@ -217,7 +217,7 @@ across retries.
 ```mermaid
 sequenceDiagram
   autonumber
-  participant Cron as GitHub Actions (every 20 min)
+  participant Cron as GitHub Actions (daily 11:00 UTC)
   participant CLI as watcher-cli
   participant Repo as FileSnapshotRepository
   participant Ext as SnapshotExtractor
@@ -359,7 +359,7 @@ and watch policies and the allowed repository dispatch event types.
 ```mermaid
 flowchart TB
   subgraph GH["GitHub free public repository"]
-    Schedule["Actions schedule */20 * * * *<br/>+ workflow_dispatch"]
+    Schedule["Actions schedule 0 11 * * * (UTC)<br/>+ workflow_dispatch"]
     Job["watchdog job<br/>pnpm check<br/>pnpm watchdog"]
     State[("watchdog-state orphan branch<br/>sources/*/latest.json<br/>history + last-run.json")]
     Art["State artifact<br/>30 days, include hidden files"]
@@ -419,8 +419,8 @@ versioned in `infra/certs` and trusted through `NODE_EXTRA_CA_CERTS` without
 disabling TLS verification. The content API lacks `ETag` and `Last-Modified`,
 so attachments are re-probed only when the content HTML changes, and the HTML
 shell still benefits from conditional requests. GitHub Actions cron has a
-minimum interval of five minutes and may be delayed, so the workflow runs every
-20 minutes with a concurrency group that serialises runs; the state branch keeps
+minimum interval of five minutes and may be delayed, so the workflow runs once
+a day at 11:00 UTC with a concurrency group that serialises runs; the state branch keeps
 the default branch free of bot commits and avoids branch protection bypasses,
 and the artifact retention is 30 days. The GitHub token uses minimal permissions
 for contents and issues, and issues created with the workflow token do not

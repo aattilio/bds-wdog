@@ -2,8 +2,8 @@ name: Parthenope Watchdog
 
 on:
   schedule:
-    # Every 20 minutes. GitHub may delay scheduled runs during peak load.
-    - cron: "*/20 * * * *"
+    # Once a day at 11:00 UTC (12:00 CET in winter / 13:00 CEST in summer). GitHub may delay scheduled runs during peak load.
+    - cron: "0 11 * * *"
   workflow_dispatch:
     inputs:
       dry_run:

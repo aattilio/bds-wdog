@@ -11,7 +11,7 @@ copies the checkout authentication header when the branch does not exist yet.
 `watchdog-state` branch using the workflow `GITHUB_TOKEN`.
 
 The dedicated state branch keeps the default branch clean so there are no bot
-commits every 20 minutes and no branch-protection bypass is required. The
+daily bot commits and no branch-protection bypass is required. The
 workflow uses `concurrency: parthenope-watchdog`, which serialises runs and
 prevents two snapshots from racing or sending duplicate notifications. The state
 directory is also uploaded as an artifact on every run, including failures, so
