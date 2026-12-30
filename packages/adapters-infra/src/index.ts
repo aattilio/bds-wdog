@@ -25,6 +25,7 @@ export {
   type GitHubIssue,
   type GitHubIssuesClientOptions,
   type ListIssuesParams,
+  type ListStargazersParams,
 } from "./notifications/github-issues.client.js";
 export {
   GithubNativeWatchAdapter,

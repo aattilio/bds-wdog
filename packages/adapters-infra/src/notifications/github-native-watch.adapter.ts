@@ -86,6 +86,7 @@ export class GithubNativeWatchAdapter implements NotificationPort {
         ...variables,
         dedupeMarker: marker,
         assigneeMentions,
+        extraMentions: this.config.extraMentions.join(" "),
       });
       if (!body.includes(marker)) {
         body = `${body}\n\n${marker}`;
@@ -110,6 +111,19 @@ export class GithubNativeWatchAdapter implements NotificationPort {
         };
       }
 
+      if (this.config.stargazers.enabled) {
+        try {
+          const stargazerMentions = await this.buildStargazerMentions();
+          if (stargazerMentions.length > 0) {
+            body = `${body}${stargazerMentions}`;
+          }
+        } catch (error: unknown) {
+          this.logger.warn("could not fetch stargazers; continuing without stargazer mentions", {
+            eventId: event.eventId,
+            error: error instanceof Error ? error.message : String(error),
+          });
+        }
+      }
       const labels = this.config.labels.includes(this.config.dedupeLabel)
         ? this.config.labels
         : [...this.config.labels, this.config.dedupeLabel];
@@ -147,5 +161,37 @@ export class GithubNativeWatchAdapter implements NotificationPort {
         detail,
       };
     }
+  }
+
+  private async buildStargazerMentions(): Promise<string> {
+    const settings = this.config.stargazers;
+    const seen = new Set<string>(this.config.assignees.map((login) => login.toLowerCase()));
+    const logins: string[] = [];
+    for (let page = 1; page <= settings.maxPages; page += 1) {
+      const batch = await this.client.listStargazers({
+        perPage: settings.perPage,
+        page,
+      });
+      for (const login of batch) {
+        const key = login.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          logins.push(login);
+        }
+        if (logins.length >= settings.maxMentions) {
+          break;
+        }
+      }
+      if (batch.length < settings.perPage || logins.length >= settings.maxMentions) {
+        break;
+      }
+    }
+    if (logins.length === 0) {
+      return "";
+    }
+    return renderTemplate(settings.mentionTemplate, {
+      mentions: logins.map((login) => `@${login}`).join(" "),
+      count: String(logins.length),
+    });
   }
 }

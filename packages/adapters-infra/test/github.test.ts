@@ -133,6 +133,19 @@ describe("GitHubIssuesClient", () => {
     });
   });
 
+  it("lists stargazers with pagination and extracts logins", async () => {
+    const recorded = queueFetch([
+      jsonResponse([{ login: "mario" }, { login: "luisa" }, { id: 99 }]),
+    ]);
+    const client = makeClient(recorded.fetchFn);
+    const logins = await client.listStargazers({ perPage: 100, page: 2 });
+    expect(logins).toEqual(["mario", "luisa"]);
+    const url = new URL(recorded.calls[0]?.url ?? "");
+    expect(url.pathname).toBe("/repos/acme/watchdog/stargazers");
+    expect(url.searchParams.get("per_page")).toBe("100");
+    expect(url.searchParams.get("page")).toBe("2");
+  });
+
   it("waits for primary rate limit reset and retries", async () => {
     const resetSeconds = Math.floor(new Date("2026-01-02T10:00:05.000Z").getTime() / 1000);
     const recorded = queueFetch([
@@ -264,7 +277,11 @@ describe("GithubNativeWatchAdapter", () => {
   });
 
   it("opens a GitHub issue with rendered template, labels and dedupe marker", async () => {
-    const recorded = queueFetch([jsonResponse([]), jsonResponse(ISSUE, 201)]);
+    const recorded = queueFetch([
+      jsonResponse([]),
+      jsonResponse([{ login: "mario" }, { login: "aattilio" }, { login: "mario" }]),
+      jsonResponse(ISSUE, 201),
+    ]);
     const adapter = makeAdapter(recorded.fetchFn);
     const event = makeEvent();
     const receipt = await adapter.notify(event);
@@ -277,14 +294,16 @@ describe("GithubNativeWatchAdapter", () => {
       targetUrl: event.targetUrl,
     });
     expect(receipt.detail).toContain("#42");
-    expect(recorded.calls).toHaveLength(2);
+    expect(recorded.calls).toHaveLength(3);
 
     const listUrl = new URL(recorded.calls[0]?.url ?? "");
     expect(listUrl.searchParams.get("labels")).toBe(channelConfig.dedupeLabel);
     expect(listUrl.searchParams.get("state")).toBe(channelConfig.searchState);
     expect(listUrl.searchParams.get("per_page")).toBe(String(channelConfig.searchPerPage));
 
-    const createInit = recorded.calls[1]?.init;
+    const stargazersUrl = new URL(recorded.calls[1]?.url ?? "");
+    expect(stargazersUrl.pathname).toBe("/repos/acme/watchdog/stargazers");
+    const createInit = recorded.calls[2]?.init;
     expect(createInit?.method).toBe("POST");
     const createBody = parseRequestBody(createInit) as {
       title: string;
@@ -297,6 +316,9 @@ describe("GithubNativeWatchAdapter", () => {
     expect(createBody.body).toContain(`<!-- parthenope-watchdog:event:${event.eventId} -->`);
     expect(createBody.body).toContain("content-text");
     expect(createBody.body).toContain("@aattilio");
+    expect(createBody.body).toContain("@mario");
+    expect(createBody.body.match(/@mario/g) ?? []).toHaveLength(1);
+    expect(createBody.body).not.toContain("@aattilio @aattilio");
     expect(createBody.labels).toEqual(channelConfig.labels);
     expect(createBody.labels).toContain(channelConfig.dedupeLabel);
     expect(createBody.assignees).toEqual(channelConfig.assignees);
@@ -328,7 +350,7 @@ describe("GithubNativeWatchAdapter", () => {
       (label) => label !== channelConfig.dedupeLabel,
     );
     const customConfig = { ...channelConfig, labels: labelsWithoutDedupe };
-    const recorded = queueFetch([jsonResponse([]), jsonResponse(ISSUE, 201)]);
+    const recorded = queueFetch([jsonResponse([]), jsonResponse([]), jsonResponse(ISSUE, 201)]);
     const adapter = new GithubNativeWatchAdapter({
       config: customConfig,
       github,
@@ -342,9 +364,26 @@ describe("GithubNativeWatchAdapter", () => {
       fetchFn: recorded.fetchFn,
     });
     await adapter.notify(makeEvent());
-    const createBody = parseRequestBody(recorded.calls[1]?.init) as { labels: string[] };
+    const createBody = parseRequestBody(recorded.calls[2]?.init) as { labels: string[] };
     expect(createBody.labels).toEqual([...labelsWithoutDedupe, channelConfig.dedupeLabel]);
     expect(new Set(createBody.labels).size).toBe(createBody.labels.length);
+  });
+
+  it("still creates the issue when fetching stargazers fails", async () => {
+    const recorded = queueFetch([
+      jsonResponse([]),
+      jsonResponse({ message: "stargazers unavailable" }, 500),
+      jsonResponse({ message: "stargazers unavailable" }, 500),
+      jsonResponse({ message: "stargazers unavailable" }, 500),
+      jsonResponse(ISSUE, 201),
+    ]);
+    const adapter = makeAdapter(recorded.fetchFn, {
+      sleep: () => Promise.resolve(),
+    });
+    const receipt = await adapter.notify(makeEvent());
+    expect(receipt).toMatchObject({ status: "delivered", externalId: ISSUE.html_url });
+    const createBody = parseRequestBody(recorded.calls.at(-1)?.init) as { body: string };
+    expect(createBody.body).not.toContain("Stargazers:");
   });
 
   it("returns a failed receipt when GitHub API calls fail", async () => {

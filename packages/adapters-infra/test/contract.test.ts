@@ -56,6 +56,7 @@ function mockAdapter(): MockNotificationsGithubMailAdapter {
 
 const deliveredGithubFetch = queueFetch([
   jsonResponse([]),
+  jsonResponse([]),
   jsonResponse(
     {
       number: 1,

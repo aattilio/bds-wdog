@@ -39,6 +39,11 @@ export interface CreateIssueParams {
   readonly assignees?: readonly string[];
 }
 
+export interface ListStargazersParams {
+  readonly perPage: number;
+  readonly page: number;
+}
+
 export interface GitHubIssuesClientOptions {
   readonly config: GithubConfig;
   readonly owner: string;
@@ -144,7 +149,7 @@ export class GitHubIssuesClient {
       sort: "created",
       direction: "desc",
     });
-    const payload = await this.request("GET", `?${query.toString()}`);
+    const payload = await this.request("GET", `${this.issuesUrl()}?${query.toString()}`);
     if (!Array.isArray(payload)) {
       throw new GitHubApiError("Unexpected GitHub issue list payload", {
         status: null,
@@ -157,7 +162,7 @@ export class GitHubIssuesClient {
 
   public async createIssue(params: CreateIssueParams): Promise<GitHubIssue> {
     const assignees = params.assignees ?? [];
-    const payload = await this.request("POST", "", {
+    const payload = await this.request("POST", this.issuesUrl(), {
       title: params.title,
       body: params.body,
       labels: params.labels,
@@ -166,9 +171,38 @@ export class GitHubIssuesClient {
     return parseIssue(payload);
   }
 
-  private issuesUrl(): string {
+  public async listStargazers(params: ListStargazersParams): Promise<readonly string[]> {
+    const query = new URLSearchParams({
+      per_page: String(params.perPage),
+      page: String(params.page),
+    });
+    const payload = await this.request(
+      "GET",
+      `${this.repoUrl("/stargazers")}?${query.toString()}`,
+    );
+    if (!Array.isArray(payload)) {
+      throw new GitHubApiError("Unexpected GitHub stargazers payload", {
+        status: null,
+        rateLimited: false,
+        url: this.repoUrl("/stargazers"),
+      });
+    }
+    const logins: string[] = [];
+    for (const entry of payload) {
+      if (isRecord(entry) && typeof entry.login === "string" && entry.login.length > 0) {
+        logins.push(entry.login);
+      }
+    }
+    return logins;
+  }
+
+  private repoUrl(suffix: string): string {
     const base = this.config.apiBaseUrl.replace(/\/+$/, "");
-    return `${base}/repos/${encodeURIComponent(this.owner)}/${encodeURIComponent(this.repository)}/issues`;
+    return `${base}/repos/${encodeURIComponent(this.owner)}/${encodeURIComponent(this.repository)}${suffix}`;
+  }
+
+  private issuesUrl(): string {
+    return this.repoUrl("/issues");
   }
 
   private backoff(policy: RetryPolicy, attempt: number): number {
@@ -177,9 +211,7 @@ export class GitHubIssuesClient {
     return Math.max(0, Math.round(exponential + jitter));
   }
 
-  private async request(method: "GET" | "POST", suffix: string, body?: unknown): Promise<unknown> {
-    const baseUrl = this.issuesUrl();
-    const url = `${baseUrl}${suffix}`;
+  private async request(method: "GET" | "POST", url: string, body?: unknown): Promise<unknown> {
     const retry = this.config.request.retry;
 
     for (let attempt = 1; ; attempt += 1) {

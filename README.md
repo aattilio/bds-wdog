@@ -36,7 +36,7 @@ Requisiti: Node.js >= 22, pnpm 12 (`packageManager: pnpm@12.31.0`).
 
 ```bash
 pnpm install
-pnpm check                      # typecheck + lint + test (114 test)
+pnpm check                      # typecheck + lint + test (116 test)
 pnpm watchdog --dry-run         # fetch + estrazione + diff, nessuna scrittura/notifica
 pnpm watchdog --test-notification  # invia un evento sintetico sui canali configurati
 pnpm watchdog --state-dir .watchdog-state
@@ -141,7 +141,7 @@ Tutto ciò che è configurabile vive in
 `packages/config-data/sources/uniparthenope.json` ed è validato all'avvio con
 Zod strict (`packages/config-data/src/schema.ts`): URL, Accept, selettori
 cheerio, regex allegati/PDF, timeout, retry, limiti di probe, strategie di diff,
-template issue/ntfy, policy webhook, retention. Configurazioni invalide
+template issue (incluso `stargazers.mentionTemplate`), policy webhook, retention. Configurazioni invalide
 (regex errata, URL invalido, strategy id duplicato, mock in produzione, nessun
 canale attivo, chiavi sconosciute) falliscono con `ConfigValidationError`.
 
@@ -149,7 +149,7 @@ canale attivo, chiavi sconosciute) falliscono con `ConfigValidationError`.
 
 | Canale | Tipo | Comportamento | Note |
 | --- | --- | --- | --- |
-| `github-native-watch` | reale | Crea una issue nella repo configurata, la assegna agli utenti in `assignees` (default `aattilio`) e li menziona nel corpo; prima cerca per label un’issue con marker `<!-- parthenope-watchdog:event:{eventId} -->` e restituisce `duplicate` se esiste. | Assegnazione e menzione generano una notifica GitHub anche con Watch impostato su “solo partecipazioni”; GitHub invia poi email/push secondo le impostazioni account. |
+| `github-native-watch` | reale | Crea una issue nella repo configurata, la assegna agli utenti in `assignees` (default `aattilio`), li menziona, aggiunge gli handle in `extraMentions` (es. `@org/team` per repo di organizzazione) e recupera automaticamente dalla GitHub API gli **stargazer** (`GET /repos/{owner}/{repo}/stargazers`, paginato e limitato a `stargazers.maxMentions`) per menzionarli nel corpo come gruppo; prima cerca per label un’issue con marker `<!-- parthenope-watchdog:event:{eventId} -->` e restituisce `duplicate` se esiste. | Assegnazione e menzione generano una notifica GitHub anche con Watch impostato su “solo partecipazioni”; gli stargazer non vengono aggiunti singolarmente a mano: sono letti dalla lista pubblica delle star a ogni notifica (max 50 di default) e taggati con `@username`. GitHub non espone le email private: non viene inviata nessuna email dal watchdog. |
 | `ntfy` | reale | `POST` JSON verso `https://ntfy.sh` con titolo, testo, priorità, tag e link alla pagina; topic letto da `WATCHDOG_NTFY_TOPIC` (non loggato). | Senza topic → `skipped`; topic non valido → `failed`. Push istantanea gratuita su app ntfy. |
 | `mock` | solo test/local | Nessuna I/O di rete, registra ricevute simulate. | Rifiutato se `NODE_ENV=production` (sia dall'adapter sia dalla factory). |
 
@@ -161,8 +161,14 @@ canale opzionale `ntfy` senza topic risulta `skipped` e non fa fallire il run.
 
 ### Limiti reali di GitHub (e del target)
 
-- **Star ≠ notifica**: GitHub non espone l'email privata di chi mette star e una
-  star non attiva le notifiche issue né può essere taggata automaticamente. Nel webhook `star.created` viene
+- **Star → menzione nella issue**: chi mette star viene letto dall'endpoint
+  pubblico `stargazers` e menzionato automaticamente nella issue (fino a
+  `stargazers.maxMentions`, default 50, con pagine fino a `maxPages`). GitHub
+  non espone comunque l'email privata dello stargazer: la notifica dipende dalle
+  impostazioni GitHub dell'utente e viene recapitata come menzione, non come
+  email inviata dal watchdog. Per gruppi/team in repo di organizzazione si può
+  usare `extraMentions` (es. `["@org/team"]`); su repo personali i team non
+  esistono, quindi vale il tag automatico degli stargazer. Nel webhook `star.created` viene
   registrato solo nell'audit ledger (`audit-only`) e incrementa
   `watchdog_star_not_email_deliverable_total`; nessuna promessa di consegna.
 - **Watch**: `watch.started` è registrato ma le notifiche restano quelle native
@@ -277,7 +283,7 @@ invia nulla all’esterno).
   `watchdog-state`, `concurrency`, permessi minimi.
 - [x] Documentazione italiana, diagrammi Mermaid, `.env.example`, redaction log.
 - [x] Verifiche eseguite: `pnpm typecheck`, `pnpm lint`, `pnpm test`
-  (13 file, 114 test verdi), prova live `pnpm watchdog --dry-run` con
+  (13 file, 116 test verdi), prova live `pnpm watchdog --dry-run` con
   estrazione reale (20 allegati rilevati) e script infra verificati con
   `bash -n`.
 - [x] Workflow GitHub Actions verificato end-to-end sul runner (TLS con

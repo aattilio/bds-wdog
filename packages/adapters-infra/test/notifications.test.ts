@@ -171,6 +171,7 @@ describe("createNotificationComposition factory", () => {
 
     const recorded = queueFetch([
       jsonResponse([]),
+      jsonResponse([]),
       jsonResponse(
         {
           number: 7,

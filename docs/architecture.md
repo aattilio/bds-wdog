@@ -240,8 +240,10 @@ Punti chiave:
 - una notifica fallita non avanza `latest.json`: al run successivo lo stesso
   cambiamento viene rilevato di nuovo con lo stesso `eventId`;
 - l'issue GitHub contiene `<!-- parthenope-watchdog:event:{eventId} -->`, viene
-  cercata per label prima della creazione, ed è assegnata/menzionata agli
-  `assignees` configurati;
+  cercata per label prima della creazione, è assegnata/menzionata agli
+  `assignees` configurati e menziona automaticamente gli stargazer letti via
+  API (fino a `stargazers.maxMentions`, pagine `maxPages`) più gli eventuali
+  `extraMentions` di gruppo;
 - gli observer del bus sono isolati: l'eccezione di uno non blocca gli altri.
 
 ## 7. Flusso webhook GitHub (audit-only)
@@ -303,7 +305,7 @@ Sezioni del catalogo:
 | `source.content` | URL API, `Accept`, `articlePath`, campi titolo/contenuto/metadati, selettori cheerio e normalizzazione testo. |
 | `source.extraction` | selettore link, regex allegati/PDF, parametri probe `HEAD` (timeout, concorrenza, max allegati, `reprobeWhenContentUnchanged`). |
 | `source.diff` | strategie abilitate, limiti preview testo, algoritmo hash. |
-| `source.notification` | router, `channelsEnv`, configurazione canali: labels/assignees e template GitHub; endpoint/topicEnv/priority/tags/template ntfy; mock locale. |
+| `source.notification` | router, `channelsEnv`, configurazione canali: labels/assignees/extraMentions, stargazers (paginazione/limite/template menzione) e template GitHub; endpoint/topicEnv/priority/tags/template ntfy; mock locale. |
 | `github` | API base/version, repository di default e nome env di override, timeout/retry/rate limit. |
 | `webhook` | host/porta/path, header GitHub, `maxBodyBytes`, eventi gestiti e policy `audit-only`. |
 
@@ -333,6 +335,7 @@ Sezioni del catalogo:
   - lo stato è su branch dedicato `watchdog-state` + artifact di 30 giorni,
     così il branch principale non riceve commit ogni 20 minuti;
   - `GITHUB_TOKEN` con permessi minimi `contents: write` e `issues: write`;
-  - GitHub non invia email agli stargazer e non espone email private: gli
-    stargazer non vengono mai taggati automaticamente; solo gli `assignees`
-    configurati esplicitamente (es. il proprietario) sono assegnati/mentzionati.
+  - GitHub non espone le email private degli stargazer: gli stargazer sono letti
+    dall'endpoint pubblico `stargazers` e taggati con `@username` nella issue
+    (oltre agli `assignees` e agli `extraMentions` di gruppo), senza inviare
+    email dal watchdog.
