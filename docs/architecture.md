@@ -1,48 +1,45 @@
-# Architettura — Parthenope Watchdog
+# Architecture — Parthenope Watchdog
 
-Questo documento descrive l'architettura del monorepo, i pattern GoF usati, il flusso
-dati e i vincoli che hanno guidato le scelte. Tutto ciò che è configurabile (URL,
-selettori, regex, soglie, timeout, template) vive nel catalogo validato
-`packages/config-data/sources/uniparthenope.json`: nel codice non ci sono URL,
-regex o template hardcoded.
+This document describes the architecture of the Parthenope Watchdog monorepo,
+the GoF patterns used, the data flow and the constraints that shaped the design.
+Everything configurable, including URLs, selectors, regular expressions,
+thresholds, timeouts, limits and templates, lives in the validated catalog
+`packages/config-data/sources/uniparthenope.json`; there are no hardcoded URLs,
+regexes, selector lists or notification templates in the source code.
 
-## 1. Contesto e vincoli del target
+## Context and target constraints
 
-La pagina istituzionale è una SPA Angular: l'HTML pubblico
-(`https://www.uniparthenope.it/Portale-Ateneo/articolo/SELEZIONE_PER_TITOLI_COLLABORAZI3b8c2d0cce724c1893e6c311d286c188`)
-contiene solo la shell dell'applicazione. Il contenuto reale, i metadati e gli
-allegati arrivano da una API JSON scoperta nel bundle `main.c7019bf099281358.js`:
+The institutional page is an Angular single-page application. The public HTML at
+`https://www.uniparthenope.it/Portale-Ateneo/articolo/SELEZIONE_PER_TITOLI_COLLABORAZI3b8c2d0cce724c1893e6c311d286c188`
+contains only the application shell, while the real content, metadata and
+attachment links come from the JSON API discovered in the application bundle at
+`https://www.uniparthenope.it:8443/ParthenopePortaleDidatticaRest/rest/render/articoli/`.
+The page shell supports conditional requests with `ETag` and `Last-Modified` and
+can return `304 Not Modified`, whereas the content API exposes neither validator
+and always returns `200`. Attachment links under `/render/media/` and `.pdf`
+links are embedded in the `articolo.contenuto` HTML, and their metadata is
+discovered with bounded `HEAD` requests that read `Content-Type`,
+`Content-Length`, `ETag`, `Last-Modified` and `Content-Disposition`.
 
-- pagina shell: `GET https://www.uniparthenope.it/Portale-Ateneo/articolo/...`
-  (supporta `ETag`/`Last-Modified` e `304 Not Modified`);
-- contenuto: `GET https://www.uniparthenope.it:8443/ParthenopePortaleDidatticaRest/rest/render/articoli/...`
-  (NESSUN `ETag`/`Last-Modified` osservato: risponde sempre `200`);
-- allegati: link `/render/media/<hash>` e `/render/mediaDownloadByFileName/...pdf`
-  presenti nell'HTML del campo `articolo.contenuto`; il contenuto reale viene
-  sondato con `HEAD` per ricavare `Content-Type`, `Content-Length`, `ETag`,
-  `Last-Modified` e `Content-Disposition`.
+Three design consequences follow from these constraints. The diff cannot rely
+on the shell HTML alone, so four independent strategies cover HTML hash,
+normalised DOM text, metadata and PDF attachments. Because the content API has
+no conditional validators, attachments are re-probed only when the content HTML
+hash changes, controlled by `probe.reprobeWhenContentUnchanged: false`, and
+stored fingerprints are reused otherwise to avoid unnecessary requests. A `.pdf`
+link whose `HEAD` probe fails is classified as `assumed-pdf` so the alert is not
+lost, while an unverified `/render/media/` link that is not confirmed as PDF is
+discarded to avoid noise.
 
-Conseguenze di progetto:
-
-1. il diff non può basarsi solo sull'HTML della pagina: quattro strategie
-   indipendenti coprono HTML hash, testo DOM normalizzato, metadati e allegati PDF;
-2. poiché l'API contenuto non offre validatori condizionali, gli allegati vengono
-   ri-sondati solo quando l'hash dell'HTML di contenuto cambia
-   (`probe.reprobeWhenContentUnchanged: false`). Se il contenuto è invariato si
-   riusano le impronte persistite, evitando richieste `HEAD` inutili;
-3. i link `.pdf` la cui sonda `HEAD` fallisce vengono marcati `assumed-pdf`
-   (non si perde l'allerta), mentre `/render/media/` non verificati come PDF
-   vengono scartati per non generare rumore.
-
-## 2. Diagramma dei componenti
+## Component overview
 
 ```mermaid
 flowchart LR
   subgraph GH["GitHub"]
-    Cron["Actions: schedule */20 min<br/>+ workflow_dispatch"]
+    Cron["Actions: schedule every 20 min<br/>+ workflow_dispatch"]
     StateBranch[("branch watchdog-state<br/>latest.json + history + report")]
     Issues["Issues API"]
-    GHMail["Notifiche GitHub<br/>(Watch/Issue settings)"]
+    GHMail["GitHub notifications<br/>(Watch/assignee/mention settings)"]
   end
 
   subgraph Apps["apps/"]
@@ -55,7 +52,7 @@ flowchart LR
     BUS["InMemoryEventBus<br/>(Observer/Pub-Sub)"]
     ROUTER["NotificationRouter"]
     FACT["createDiffStrategies<br/>(Factory)"]
-    STRAT["Strategy di diff<br/>html / dom-text / metadata / pdf-links"]
+    STRAT["Diff strategies<br/>html / dom-text / metadata / pdf-links"]
   end
 
   subgraph Infra["packages/adapters-infra"]
@@ -63,13 +60,14 @@ flowchart LR
     EXT["UniparthenopeSnapshotExtractor<br/>(Template Method)"]
     REPO["FileSnapshotRepository"]
     GHAD["GithubNativeWatchAdapter"]
-    MOCK["MockNotificationsGithubMailAdapter<br/>(solo test/local)"]
+    NTFY["NtfyAdapter"]
+    MOCK["MockNotificationsGithubMailAdapter<br/>(tests/local only)"]
     NFACT["createNotificationComposition<br/>(Factory)"]
   end
 
   subgraph Data["packages/config-data"]
     JSON["uniparthenope.json"]
-    ZOD["schema Zod strict<br/>+ loader"]
+    ZOD["strict Zod schema<br/>+ loader"]
   end
 
   subgraph Obs["packages/observability"]
@@ -78,9 +76,9 @@ flowchart LR
   end
 
   subgraph Target["uniparthenope.it"]
-    Page["Pagina pubblica (HTML shell)"]
-    API["API REST articolo (JSON)"]
-    Media["Allegati /render/media e .pdf"]
+    Page["Public page (HTML shell)"]
+    API["Article REST API (JSON)"]
+    Media["Attachments /render/media and .pdf"]
   end
 
   Cron --> CLI
@@ -95,32 +93,34 @@ flowchart LR
   UC --> EXT
   UC --> REPO
   NFACT --> GHAD
-  NFACT --> MAIL
+  NFACT --> NTFY
   NFACT --> MOCK
   ROUTER --> GHAD
-  ROUTER --> MAIL
+  ROUTER --> NTFY
   ROUTER --> MOCK
   EXT --> FETCH
   FETCH --> Page
   FETCH --> API
   FETCH --> Media
-  GHAD --> Issues --> GHMail
-  GH -->|"webhook firmati HMAC"| WH
+  GHAD --> Issues
+  Issues --> GHMail
+  NTFY --> NtfyServer["ntfy.sh push"]
+  GH -->|"HMAC-signed webhooks"| WH
   WH --> Audit[(".watchdog-state/webhook/events.jsonl")]
   JSON --> ZOD
   ZOD --> CLI
   ZOD --> WH
 ```
 
-## 3. Layer e direzione delle dipendenze (SOLID)
+## Layers and dependency direction
 
 ```mermaid
 flowchart TD
-  contracts["packages/contracts<br/>Porte, eventi, tipi dominio<br/>(nessuna dipendenza runtime)"]
-  config["packages/config-data<br/>schema Zod + catalogo JSON + env helpers"]
-  core["packages/core-engine<br/>Use case, Strategy, Observer, Factory strategie"]
-  adapters["packages/adapters-infra<br/>Adapter HTTP, extractor, storage, GitHub, ntfy"]
-  obs["packages/observability<br/>Logger JSON, metriche, redaction"]
+  contracts["packages/contracts<br/>ports, events, domain types<br/>(no runtime dependencies)"]
+  config["packages/config-data<br/>Zod schema + JSON catalog + env helpers"]
+  core["packages/core-engine<br/>use case, Strategy, Observer, strategy Factory"]
+  adapters["packages/adapters-infra<br/>HTTP, extractor, storage, GitHub, ntfy adapters"]
+  obs["packages/observability<br/>JSON logger, metrics, redaction"]
   cli["apps/watcher-cli<br/>composition root"]
   webhook["apps/github-app-webhook<br/>webhook receiver"]
 
@@ -141,112 +141,141 @@ flowchart TD
   webhook --> obs
 ```
 
-Regole rispettate:
+The dependency rules are strict. The domain engine in `packages/core-engine`
+depends only on `packages/contracts` and on the validated types of
+`packages/config-data`, never directly on HTTP, filesystem, GitHub or ntfy.
+Every external dependency enters through a port declared in `packages/contracts`
+such as `HttpFetcherPort`, `SnapshotExtractorPort`, `SnapshotRepositoryPort`,
+`EventBusPort`, `NotificationPort`, `ClockPort`, `LoggerPort` and `MetricsPort`.
+Concrete implementations live in `packages/adapters-infra` and are injected
+explicitly by the composition roots in `apps/watcher-cli/src/run-cli.ts` and
+`apps/github-app-webhook/src/main.ts`. There are no hidden singletons or global
+state: each run constructs its own dependency graph, and the persisted state
+directory is the only memory shared between runs.
 
-- il dominio (`core-engine`) dipende solo da `contracts` e dai tipi validati di
-  `config-data`, mai da HTTP, filesystem, GitHub o ntfy;
-- ogni dipendenza esterna entra tramite una porta definita in `contracts`
-  (`HttpFetcherPort`, `SnapshotExtractorPort`, `SnapshotRepositoryPort`,
-  `EventBusPort`, `NotificationPort`, `ClockPort`, `LoggerPort`, `MetricsPort`);
-- le implementazioni concrete sono in `adapters-infra` e vengono iniettate
-  esplicitamente dai composition root (`apps/watcher-cli/src/run-cli.ts`,
-  `apps/github-app-webhook/src/main.ts`);
-- niente singleton o stato globale nascosto: ogni esecuzione costruisce le
-  proprie dipendenze e lo stato persistito è l'unica memoria tra run.
+## GoF patterns
 
-## 4. Pattern GoF
+The code applies several Gang of Four patterns deliberately. The **Strategy**
+pattern appears in `packages/core-engine/src/diff/*.strategy.ts`, where the four
+strategies `html-hash`, `dom-text`, `metadata` and `pdf-links` implement the
+common `DiffStrategy` interface and can be enabled or configured from the data
+catalog. The **Factory** pattern appears in `strategy.factory.ts` and
+`notifications/factory.ts`: `createDiffStrategies` materialises the enabled diff
+strategies, while `createNotificationComposition` builds the selected
+`NotificationPort` adapters from validated data and environment-provided
+secrets, rejecting the mock channel in production. The **Observer / Pub-Sub**
+pattern appears in `events/event-bus.ts` and `notifications/notification-router.ts`:
+`InMemoryEventBus` publishes `PageChangedEvent` instances and
+`NotificationRouter` is the observer that fans each event out to every
+configured `NotificationPort`, converting a throwing adapter into an isolated
+failed receipt so the remaining channels still run.
 
-| Pattern | Dove | Ruolo |
-| --- | --- | --- |
-| **Strategy** | `packages/core-engine/src/diff/*.strategy.ts` | Quattro strategie intercambiabili (`html-hash`, `dom-text`, `metadata`, `pdf-links`) dietro `DiffStrategy`. |
-| **Factory** | `strategy.factory.ts`, `notifications/factory.ts` | `createDiffStrategies` materializza le strategy abilitate; `createNotificationComposition` costruisce gli adapter notifiche da dati + env. |
-| **Observer / Pub-Sub** | `events/event-bus.ts`, `notifications/notification-router.ts` | `InMemoryEventBus` pubblica `PageChangedEvent`; `NotificationRouter` è l'observer registrato che fan-outa sulle `NotificationPort`. |
-| **Adapter** | `adapters-infra/src/**` | `ResilientHttpFetcher`, `UniparthenopeSnapshotExtractor`, `FileSnapshotRepository`, `GithubNativeWatchAdapter`, `NtfyAdapter`, `MockNotificationsGithubMailAdapter`. |
-| **Template Method** | `extraction/uniparthenope.extractor.ts` | `extract()` fissa la pipeline (fetch pagina + API → normalizza testo → sonda allegati → assembla snapshot); i passi concreti sono metodi privati. |
+The **Adapter** pattern is used throughout `packages/adapters-infra/src`. The
+`ResilientHttpFetcher` adapts the Fetch API with timeouts, retries, conditional
+requests and response size limits. The `UniparthenopeSnapshotExtractor` adapts
+the HTML page and JSON content API into a `PageSnapshot`.
+`FileSnapshotRepository` adapts snapshot storage on disk, while
+`GithubNativeWatchAdapter`, `NtfyAdapter` and
+`MockNotificationsGithubMailAdapter` adapt the notification port to GitHub
+issues, ntfy HTTP publishing and local test simulation. The **Template Method**
+pattern is used by `UniparthenopeSnapshotExtractor.extract()`: the public
+extraction method fixes the pipeline of fetching both sources in parallel,
+handling not-modified responses, parsing the article, normalising the DOM with
+cheerio, probing attachments and assembling the snapshot, while concrete helper
+methods implement the individual steps.
 
-## 5. Pipeline di estrazione e snapshot (Template Method)
+## Extraction pipeline
 
 ```mermaid
 flowchart LR
-  A["extract(input)"] --> B["fetchPage + fetchContent<br/>in parallelo<br/>(validators condizionali)"]
-  B --> C{"Pagina 304<br/>e API 304?"}
-  C -- "sì, entrambe" --> D["not-modified<br/>nessuna scrittura"]
-  C -- "no" --> E["parse articolo JSON<br/>campi da config-data"]
-  E --> F["normalizza DOM con cheerio<br/>selettori, rimozioni, line-break"]
-  F --> G{"HTML contenuto<br/>cambiato?"}
-  G -- "no e reprobe=false" --> H["riusa fingerprints allegati<br/>persistiti"]
-  G -- "sì" --> I["candidati link da<br/>attachmentLinkSelector + regex"]
-  I --> J["HEAD probe con<br/>concorrenza e maxAttachments"]
-  J --> K["classifica verified /<br/>assumed-pdf / scarta"]
-  H --> L["hash canonico + snapshotId<br/>content-addressed (no capturedAt)"]
+  A["extract(input)"] --> B["fetchPage and fetchContent<br/>in parallel<br/>(conditional validators)"]
+  B --> C{"Page 304 and<br/>API 304?"}
+  C -- "yes, both" --> D["not-modified<br/>no state write"]
+  C -- "no" --> E["parse article JSON<br/>fields from config-data"]
+  E --> F["normalise DOM with cheerio<br/>selectors, removals, line breaks"]
+  F --> G{"Content HTML<br/>changed?"}
+  G -- "no and reprobe=false" --> H["reuse stored attachment<br/>fingerprints"]
+  G -- "yes" --> I["link candidates from<br/>attachmentLinkSelector + regex"]
+  I --> J["bounded HEAD probes<br/>concurrency and maxAttachments"]
+  J --> K["classify verified /<br/>assumed-pdf / discarded"]
+  H --> L["canonical hashes + snapshotId<br/>content-addressed (no capturedAt)"]
   K --> L
   L --> M["PageSnapshot schemaVersion 1"]
 ```
 
-Lo `snapshotId` è calcolato da contenuti, metadati, allegati e validatori (non da
-`capturedAt`): due esecuzioni sugli stessi contenuti producono lo stesso id.
+The extractor produces a `PageSnapshot` with schema version 1. The
+`snapshotId` is computed from content, metadata, attachments and validators but
+excludes `capturedAt`, so two runs over identical content produce the same
+identifier. Attachment fingerprints combine the probed headers and response
+metadata into a deterministic value, and attachment ordering is canonicalised
+before hashing. The not-modified outcome avoids writing state, while the
+content-addressed snapshot identifier makes downstream event identifiers stable
+across retries.
 
-## 6. Flusso schedulato (watch, diff, notifica, persistenza)
+## Scheduled watch, diff, notify and persist flow
 
 ```mermaid
 sequenceDiagram
   autonumber
-  participant Cron as GitHub Actions (20 min)
+  participant Cron as GitHub Actions (every 20 min)
   participant CLI as watcher-cli
   participant Repo as FileSnapshotRepository
   participant Ext as SnapshotExtractor
-  participant Net as Sito Parthenope
+  participant Net as Parthenope site
   participant UC as WatchPageUseCase
   participant Bus as InMemoryEventBus
   participant Router as NotificationRouter
   participant GH as GitHub Issues API
+  participant Ntfy as ntfy.sh
 
   Cron->>CLI: pnpm watchdog --state-dir ...
   CLI->>Repo: loadLatest(sourceId)
-  Repo-->>CLI: previous snapshot o null
+  Repo-->>CLI: previous snapshot or null
   CLI->>Ext: extract(previous, capturedAt)
-  Ext->>Net: GET pagina (If-None-Match / If-Modified-Since)
-  Ext->>Net: GET API articolo (conditional)
-  alt entrambe 304
-    Ext-->>UC: not-modified (nessuna scrittura)
-  else snapshot presente
-    Ext-->>UC: snapshot corrente
-    UC->>UC: strategy.diff(previous, current)
-    alt nessuna modifica
-      UC->>Repo: save(current) (refresh validators)
-    else modifiche rilevate
-      UC->>UC: eventId = hash(source, previous, current)
+  Ext->>Net: GET page (If-None-Match / If-Modified-Since)
+  Ext->>Net: GET article API (conditional)
+  alt both return 304
+    Ext-->>UC: not-modified (no write)
+  else snapshot available
+    Ext-->>UC: current snapshot
+    UC->>UC: strategies diff(previous, current)
+    alt no change
+      UC->>Repo: save(current) to refresh validators
+    else changes detected
+      UC->>UC: eventId = deterministic hash(previous, current)
       UC->>Bus: publish(PageChangedEvent)
       Bus->>Router: handle(event)
-      Router->>GH: lista issue + marker dedupe / crea issue + assegna/mention
-      Router->>Ntfy: POST push ntfy
+      Router->>GH: list issues + dedupe marker / create issue
+      note over Router,GH: issue assigned to assignees, mentions extraMentions<br/>and automatically fetched stargazers
+      Router->>Ntfy: POST JSON push to configured topic
       Router-->>UC: NotificationReport
-      alt report.ok = true
-        UC->>Repo: save(current) e avanza latest
-      else almeno un canale fallito
-        UC-->>CLI: notification-failed (stato NON avanzato)
-        Note over UC,Repo: al prossimo run stesso eventId<br/>→ dedupe/retry idempotente
+      alt report.ok is true
+        UC->>Repo: save(current) and advance latest
+      else at least one channel failed
+        UC-->>CLI: notification-failed (state not advanced)
+        note over UC,Repo: next run re-detects same eventId<br/>and retries idempotently
       end
     end
   end
-  CLI->>Repo: scrive sources/{id}/last-run.json
+  CLI->>Repo: write sources/{id}/last-run.json
   Cron->>Cron: upload artifact + push branch watchdog-state
 ```
 
-Punti chiave:
+Idempotency is achieved without relying on wall-clock time. The event identifier
+comes from the previous and current content-addressed snapshots, so a failed
+notification leaves `latest.json` unchanged and the next run produces the same
+event identifier. The GitHub issue contains the marker
+`<!-- parthenope-watchdog:event:{eventId} -->` and the adapter searches issues
+with the dedupe label before creating a new one, returning a duplicate receipt
+when the marker already exists. The issue is assigned to the configured
+`assignees`, mentions them together with `extraMentions`, and appends the
+automatically fetched stargazer list as a group mention capped by
+`stargazers.maxMentions`. The ntfy adapter publishes the message to the topic
+stored in `WATCHDOG_NTFY_TOPIC` and never logs the topic. Observer failures are
+isolated so one broken channel does not prevent the other channels from
+receiving the event.
 
-- **idempotenza**: `eventId = createEventId(previous, current)` dipende solo dallo
-  snapshot precedente e da quello corrente (content-addressed), mai dall'orologio;
-- una notifica fallita non avanza `latest.json`: al run successivo lo stesso
-  cambiamento viene rilevato di nuovo con lo stesso `eventId`;
-- l'issue GitHub contiene `<!-- parthenope-watchdog:event:{eventId} -->`, viene
-  cercata per label prima della creazione, è assegnata/menzionata agli
-  `assignees` configurati e menziona automaticamente gli stargazer letti via
-  API (fino a `stargazers.maxMentions`, pagine `maxPages`) più gli eventuali
-  `extraMentions` di gruppo;
-- gli observer del bus sono isolati: l'eccezione di uno non blocca gli altri.
-
-## 7. Flusso webhook GitHub (audit-only)
+## Webhook audit flow
 
 ```mermaid
 sequenceDiagram
@@ -257,17 +286,17 @@ sequenceDiagram
   participant Proc as WebhookEventProcessor
 
   GH->>HTTP: POST /webhooks/github<br/>X-GitHub-Event, X-GitHub-Delivery, X-Hub-Signature-256
-  HTTP->>HTTP: leggi raw body (maxBodyBytes)
-  HTTP->>HTTP: HMAC SHA-256 timing-safe sul body grezzo
-  alt firma mancante/errata
+  HTTP->>HTTP: read raw body (maxBodyBytes)
+  HTTP->>HTTP: HMAC SHA-256 timing-safe over raw body
+  alt missing or invalid signature
     HTTP-->>GH: 401 invalid_signature
-  else firma valida
-    HTTP->>HTTP: parse JSON + header evento/delivery
+  else valid signature
+    HTTP->>HTTP: parse JSON + event/delivery headers
     HTTP->>Proc: process(event, deliveryId, rawBody, payload)
     Proc->>Ledger: has(deliveryId)?
-    alt delivery già vista
+    alt delivery already seen
       Proc-->>HTTP: 202 duplicate
-    else evento non gestito
+    else unsupported event
       Proc-->>HTTP: 202 ignored-unhandled
     else ping
       Proc->>Ledger: record(outcome=pong)
@@ -279,63 +308,76 @@ sequenceDiagram
   end
 ```
 
-La policy nello schema è vincolata a `audit-only`: uno `star` non rende
-l'utente sottoscrittore di issue né espone la sua email; per questo
-`star.created` incrementa `watchdog_star_not_email_deliverable_total` e viene
-solo registrato nell'audit ledger. Anche `watch.started` viene registrato, ma le
-notifiche sono quelle native di GitHub in base alle impostazioni dell'utente.
-`repository_dispatch` accetta solo gli `event_type` elencati in
-`dispatchPolicy.allowedEventTypes`.
+The webhook policy in the schema is constrained to `audit-only`. A star does not
+make the user an issue subscriber and does not expose an email address; for this
+reason `star.created` increments `watchdog_star_not_email_deliverable_total` and
+is only recorded in the audit ledger. A `watch.started` event is also recorded
+for audit, while actual issue notifications are delivered by GitHub according to
+each user's own settings. A `repository_dispatch` is accepted only when its
+`event_type` is listed in `dispatchPolicy.allowedEventTypes`. The audit ledger is
+append-only and tolerates malformed lines while deduplicating by delivery
+identifier across restarts.
 
-## 8. Catalogo data-driven e validazione
+## Data catalog and validation
 
-`packages/config-data/src/schema.ts` definisce uno schema Zod **strict** per
-l'intero documento (`z.strictObject` a ogni livello): chiavi sconosciute,
-regex non valide, URL non validi, `id` strategy duplicati, mock in produzione
-(`allowInProduction: true`) e assenza totale di canali attivi vengono rifiutati
-all'avvio con `ConfigValidationError` e path dell'issue.
+`packages/config-data/src/schema.ts` defines a strict Zod schema for the entire
+catalog, using `z.strictObject` at every level. Unknown keys, invalid
+regular expressions, invalid URLs, duplicate strategy identifiers, enabling the
+mock channel in production (`allowInProduction: true`) and disabling every
+notification channel are rejected at startup with a `ConfigValidationError` and
+the offending issue paths. The schema is the authoritative contract for both
+applications and for the test suite.
 
-Sezioni del catalogo:
+The observability section configures the service name, log level, redaction
+replacement, sensitive key list, maximum depth and maximum string length. The
+storage section defines templates for `latest.json`, history files, the run
+report and the webhook audit ledger, together with the snapshot retention count.
+The source section defines the monitored page URL and accept header, the content
+API URL and accept header, the article JSON path and field names, cheerio
+selectors and DOM normalisation rules, the attachment link selector and URL and
+PDF regex patterns, probe timeout, concurrency, maximum attachments and the
+`reprobeWhenContentUnchanged` flag, the enabled diff strategies and their limits,
+and the notification router with its channels. The notification channels section
+configures the GitHub labels, dedupe label, assignees, extra mentions, stargazer
+pagination and mention limits and templates, the ntfy endpoint, topic environment
+variable, priority, tags, click URL and templates, and the local mock flags. The
+GitHub section defines the API base URL, API version, default repository and
+repository environment variable override, request timeout, response size limit
+and retry policy including rate limit handling. The webhook section defines the
+bind host, port, webhook path, health path, maximum body size, secret environment
+variable, signature and delivery headers, handled event list, audit-only star
+and watch policies and the allowed repository dispatch event types.
 
-| Sezione | Contenuto |
-| --- | --- |
-| `observability` | nome servizio, livello log, chiavi sensibili da redigere, limiti profondità/lunghezza. |
-| `storage` | template path per `latest.json`, history, report e audit webhook; retention `maxSnapshots`. |
-| `source.page` | URL e `Accept` della pagina HTML. |
-| `source.content` | URL API, `Accept`, `articlePath`, campi titolo/contenuto/metadati, selettori cheerio e normalizzazione testo. |
-| `source.extraction` | selettore link, regex allegati/PDF, parametri probe `HEAD` (timeout, concorrenza, max allegati, `reprobeWhenContentUnchanged`). |
-| `source.diff` | strategie abilitate, limiti preview testo, algoritmo hash. |
-| `source.notification` | router, `channelsEnv`, configurazione canali: labels/assignees/extraMentions, stargazers (paginazione/limite/template menzione) e template GitHub; endpoint/topicEnv/priority/tags/template ntfy; mock locale. |
-| `github` | API base/version, repository di default e nome env di override, timeout/retry/rate limit. |
-| `webhook` | host/porta/path, header GitHub, `maxBodyBytes`, eventi gestiti e policy `audit-only`. |
+## State persistence and operational limits
 
-## 9. Stato persistito e limiti
+The state directory has a predictable layout. Each source stores
+`sources/<sourceId>/latest.json` as the last valid snapshot,
+`sources/<sourceId>/last-run.json` as the summary and metrics report of the last
+run, and history files under `sources/<sourceId>/history/` capped by the
+configured retention count. The webhook application appends audit events to
+`webhook/events.jsonl`. Snapshot writes are atomic, using a temporary file
+followed by a rename, so a crash cannot leave a partially written
+`latest.json`. In GitHub Actions the state directory lives in a dedicated
+`watchdog-state` branch checked out into a temporary worktree, while the same
+directory is uploaded as an artifact with hidden files included so recent state
+is available for debugging even when the job fails.
 
-```text
-.watchdog-state/
-├── sources/<sourceId>/latest.json                  # ultimo snapshot valido
-├── sources/<sourceId>/last-run.json                # summary + metriche ultimo run
-├── sources/<sourceId>/history/<timestamp>-<snapshotId>.json
-└── webhook/events.jsonl                            # audit ledger idempotente
-```
-
-- Scrittura di `latest.json` atomica (file temporaneo + `rename`).
-- History limitata a `retention.maxSnapshots` (default 20).
-- Sul target l'API contenuto non fornisce `ETag`/`Last-Modified`: il risparmio
-  di richieste viene dalla cache delle impronte allegati e dal fatto che la
-  pagina shell supporta i validatori condizionali.
-- TLS: il server Parthenope presenta solo il certificato foglia; l'intermediate
-  pubblico `GEANT TLS ECC 1` è versionato in `infra/certs/` e aggiunto al trust
-  store Node dal workflow via `NODE_EXTRA_CA_CERTS` (nessuna verifica TLS
-  disabilitata).
-- GitHub Actions:
-  - cron minimo effettivo 5 minuti, ma schedule può subire ritardi; il workflow
-    usa ogni 20 minuti (intervallo 15–30 min richiesto) con
-    `concurrency: parthenope-watchdog` per serializzare i run;
-  - lo stato è su branch dedicato `watchdog-state` + artifact di 30 giorni,
-    così il branch principale non riceve commit ogni 20 minuti;
-  - `GITHUB_TOKEN` con permessi minimi `contents: write` e `issues: write`;
-  - GitHub non espone le email private degli stargazer: gli stargazer sono letti
-    dall'endpoint pubblico `stargazers` e taggati con `@username` nella issue
-    (oltre agli `assignees` e agli `extraMentions` di gruppo), senza inviare
-    email dal watchdog.
+Several real-world limits are handled explicitly. The Parthenope server omits
+the intermediate certificate `GEANT TLS ECC 1`; the public intermediate is
+versioned in `infra/certs` and trusted through `NODE_EXTRA_CA_CERTS` without
+disabling TLS verification. The content API lacks `ETag` and `Last-Modified`,
+so attachments are re-probed only when the content HTML changes, and the HTML
+shell still benefits from conditional requests. GitHub Actions cron has a
+minimum interval of five minutes and may be delayed, so the workflow runs every
+20 minutes with a concurrency group that serialises runs; the state branch keeps
+the default branch free of bot commits and avoids branch protection bypasses,
+and the artifact retention is 30 days. The GitHub token uses minimal permissions
+for contents and issues, and issues created with the workflow token do not
+trigger recursive workflows. GitHub rate limits, including secondary limits,
+are handled with `Retry-After` and `X-RateLimit-Reset` waits bounded by
+`maxRetryAfterMs`, failing explicitly rather than blocking indefinitely. Finally,
+GitHub does not expose private stargazer email addresses: stargazers are read
+from the public API and mentioned in the issue as a group, and the watchdog
+itself sends no email. Notification delivery therefore depends on GitHub's
+mention notification settings for each mentioned user, while the ntfy channel
+provides an independent free push notification path.

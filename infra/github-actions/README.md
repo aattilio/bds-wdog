@@ -1,34 +1,32 @@
 # GitHub Actions automation
 
 GitHub only executes workflows stored under `.github/workflows`, so the active
-scheduled workflow lives at [`../../.github/workflows/watchdog.yml`](../../.github/workflows/watchdog.yml).
-This directory contains the shell helpers it calls.
+scheduled workflow lives at
+[`../../.github/workflows/watchdog.yml`](../../.github/workflows/watchdog.yml)
+and this directory contains the shell helpers it invokes.
+`restore-state.sh` restores `.watchdog-state/` from the `watchdog-state` branch
+into `$RUNNER_TEMP/parthenope-watchdog-state`, or creates an orphan worktree and
+copies the checkout authentication header when the branch does not exist yet.
+`persist-state.sh` commits and pushes snapshot and report changes back to the
+`watchdog-state` branch using the workflow `GITHUB_TOKEN`.
 
-| File | Purpose |
-| --- | --- |
-| `restore-state.sh` | Restores `.watchdog-state/` from the `watchdog-state` branch (or creates an orphan worktree if the branch does not exist yet) into `$RUNNER_TEMP/parthenope-watchdog-state`. |
-| `persist-state.sh` | Commits and pushes snapshot/report changes back to `watchdog-state` using the workflow `GITHUB_TOKEN`. |
-| `../../.github/workflows/watchdog.yml` | Runs every 20 minutes, executes `pnpm check`, runs `pnpm watchdog`, uploads the state directory as an artifact (30 days) and persists it. |
+The dedicated state branch keeps the default branch clean so there are no bot
+commits every 20 minutes and no branch-protection bypass is required. The
+workflow uses `concurrency: parthenope-watchdog`, which serialises runs and
+prevents two snapshots from racing or sending duplicate notifications. The state
+directory is also uploaded as an artifact on every run, including failures, so
+recent state is always available for debugging. Persisting state is only
+attempted when the job reached the restore step; a notification failure leaves
+`latest.json` at the previous snapshot on purpose so the next run re-detects the
+same change and retries with the same event identifier.
 
-## Why a dedicated `watchdog-state` branch?
-
-- The default branch stays clean: no bot commits every 20 minutes and no
-  branch-protection bypass is needed.
-- `concurrency: parthenope-watchdog` serializes runs, preventing two snapshots
-  from racing and sending duplicate notifications.
-- The state directory is also uploaded as an artifact on every run (including
-  failures) so recent state is always available for debugging.
-- Persisting state is only attempted when the job reached the restore step. A
-  notification failure leaves `latest.json` at the previous snapshot on purpose:
-  the next run re-detects the same change and retries with the same `eventId`.
-
-## Required secrets / variables
-
-| Name | Where | Required | Notes |
-| --- | --- | --- | --- |
-| `GITHUB_TOKEN` | automatic | yes | Workflow permissions already declare `contents: write` and `issues: write`. |
-| `WATCHDOG_NTFY_TOPIC` | Actions secret | optional | ntfy topic for free instant push notifications. |
-| `WATCHDOG_WEBHOOK_SECRET` | Actions secret | only for webhook app | Not consumed by this scheduled workflow. |
-
-Update `github.repository.owner/name` in `packages/config-data/sources/uniparthenope.json`
-or rely on GitHub's automatic `GITHUB_REPOSITORY` environment variable.
+The workflow uses the automatic `GITHUB_TOKEN` with the declared `contents:
+write` and `issues: write` permissions and does not need any other mandatory
+secret. `WATCHDOG_NTFY_TOPIC` is an optional Actions secret holding the random
+ntfy topic for free push notifications; when it is unset the ntfy channel
+returns skipped without failing the run. `GITHUB_WEBHOOK_SECRET` is optional and
+is only consumed by the separate webhook application, not by the scheduled
+workflow. The repository owner and name come from
+`github.repository.owner/name` in
+`packages/config-data/sources/uniparthenope.json` or from the automatic
+`GITHUB_REPOSITORY` variable provided by Actions.

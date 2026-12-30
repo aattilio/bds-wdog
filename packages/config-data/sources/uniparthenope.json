@@ -189,9 +189,7 @@
             "page-changed"
           ],
           "dedupeLabel": "watchdog",
-          "assignees": [
-            "aattilio"
-          ],
+          "assignees": [],
           "searchState": "all",
           "searchPerPage": 50,
           "dedupeMarkerTemplate": "<!-- parthenope-watchdog:event:{eventId} -->",

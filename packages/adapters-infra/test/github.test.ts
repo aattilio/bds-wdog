@@ -321,7 +321,7 @@ describe("GithubNativeWatchAdapter", () => {
     expect(createBody.body).not.toContain("@aattilio @aattilio");
     expect(createBody.labels).toEqual(channelConfig.labels);
     expect(createBody.labels).toContain(channelConfig.dedupeLabel);
-    expect(createBody.assignees).toEqual(channelConfig.assignees);
+    expect(createBody.assignees).toBeUndefined();
   });
 
   it("does not create a duplicate issue when an existing issue contains the event marker", async () => {
