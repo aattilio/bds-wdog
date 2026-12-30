@@ -328,6 +328,10 @@ Sezioni del catalogo:
 - Sul target l'API contenuto non fornisce `ETag`/`Last-Modified`: il risparmio
   di richieste viene dalla cache delle impronte allegati e dal fatto che la
   pagina shell supporta i validatori condizionali.
+- TLS: il server Parthenope presenta solo il certificato foglia; l'intermediate
+  pubblico `GEANT TLS ECC 1` è versionato in `infra/certs/` e aggiunto al trust
+  store Node dal workflow via `NODE_EXTRA_CA_CERTS` (nessuna verifica TLS
+  disabilitata).
 - GitHub Actions:
   - cron minimo effettivo 5 minuti, ma schedule può subire ritardi; il workflow
     usa ogni 20 minuti (intervallo 15–30 min richiesto) con

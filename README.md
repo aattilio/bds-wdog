@@ -33,9 +33,13 @@ Webhook receiver GitHub (server HTTP locale):
 GITHUB_WEBHOOK_SECRET=... pnpm webhook --port 3000 --state-dir /tmp/watchdog-webhook
 ```
 
-> Nota TLS: il codice non disabilita mai la verifica TLS. In ambienti con proxy
-> o CA aziendale usare `NODE_EXTRA_CA_CERTS=/percorso/ca.pem`; non impostare
-> `NODE_TLS_REJECT_UNAUTHORIZED=0` in produzione.
+> Nota TLS: il server Parthenope invia solo il certificato foglia e omette
+> l'intermediate `GEANT TLS ECC 1`; Node.js non esegue AIA chasing, quindi in
+> locale serve `NODE_EXTRA_CA_CERTS=infra/certs/harica-geant-tls-ecc-1.pem`
+> (il workflow lo imposta già). Il certificato intermedio pubblico è in
+> `infra/certs/` con fingerprint e provenienza documentati; la verifica TLS
+> resta sempre attiva e non va mai disabilitata con
+> `NODE_TLS_REJECT_UNAUTHORIZED=0`.
 
 ## Albero del monorepo
 
@@ -257,8 +261,6 @@ dry-run). `workflow_dispatch` supporta input booleano `dry_run`.
   (13 file, 117 test verdi), prova live `pnpm watchdog --dry-run` con
   estrazione reale (20 allegati rilevati) e script infra verificati con
   `bash -n`.
-
-> Nota sulla verifica live in questo ambiente: la catena TLS locale non era
-> considerata trusted da Node, quindi la prova live è stata eseguita con
-> `NODE_TLS_REJECT_UNAUTHORIZED=0` solo come diagnostica temporanea; il codice
-> di produzione non disabilita la verifica TLS.
+- [x] Workflow GitHub Actions verificato end-to-end sul runner (TLS con
+  intermedio pubblico `infra/certs/harica-geant-tls-ecc-1.pem` via
+  `NODE_EXTRA_CA_CERTS`).
