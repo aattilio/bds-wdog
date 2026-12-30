@@ -1,7 +1,6 @@
 export {
   EnvironmentConfigError,
   parseCsvList,
-  parseRecipientList,
 } from "./env.js";
 export {
   ConfigValidationError,
@@ -22,7 +21,6 @@ export {
   type NotificationConfig,
   type NtfyChannelConfig,
   type ObservabilityConfig,
-  type OptInEmailChannelConfig,
   type RetryPolicyConfig,
   type SourceConfig,
   type StorageConfig,

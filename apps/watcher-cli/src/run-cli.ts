@@ -76,7 +76,7 @@ async function sendTestNotification(
     channels: composition.selectedChannels,
   });
   if (composition.mockAdapter !== null) {
-    logger.warn("MOCK notification adapter is active: no real GitHub issue or email is sent");
+    logger.warn("MOCK notification adapter is active: no real GitHub issue or ntfy push is sent");
   }
   const now = (io.now ?? (() => new Date()))();
   const event: PageChangedEvent = {
@@ -143,7 +143,7 @@ async function execute(args: CliArgs, config: AppConfig, io: CliIo): Promise<num
       channels: composition.selectedChannels,
     });
     if (composition.mockAdapter !== null) {
-      logger.warn("MOCK notification adapter is active: no real GitHub issue or email is sent");
+      logger.warn("MOCK notification adapter is active: no real GitHub issue or ntfy push is sent");
     }
   } else {
     logger.info("dry-run mode: no state writes and no notifications");

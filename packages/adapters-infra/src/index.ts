@@ -39,10 +39,6 @@ export {
   type NtfyAdapterOptions,
 } from "./notifications/ntfy.adapter.js";
 export {
-  OptInEmailAdapter,
-  type OptInEmailAdapterOptions,
-} from "./notifications/optin-email.adapter.js";
-export {
   FileSnapshotRepository,
   SnapshotStoreError,
   type FileSnapshotRepositoryOptions,

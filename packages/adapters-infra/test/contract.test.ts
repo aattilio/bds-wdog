@@ -4,7 +4,7 @@ import type { NotificationPort } from "@parthenope/contracts";
 import {
   GithubNativeWatchAdapter,
   MockNotificationsGithubMailAdapter,
-  OptInEmailAdapter,
+  NtfyAdapter,
   type FetchLike,
 } from "../src/index.js";
 import {
@@ -17,7 +17,7 @@ import {
 
 const config = loadAppConfig();
 const githubChannel = config.source.notification.channels["github-native-watch"];
-const emailChannel = config.source.notification.channels["optin-email"];
+const ntfyChannel = config.source.notification.channels.ntfy;
 const mockChannel = config.source.notification.channels.mock;
 const ALLOWED_STATUSES = new Set(["delivered", "duplicate", "skipped", "failed"]);
 
@@ -36,11 +36,10 @@ function githubAdapter(fetchFn: FetchLike, token = "ghs_token"): GithubNativeWat
   });
 }
 
-function emailAdapter(fetchFn: FetchLike, recipients = ["optin@example.org"], apiKey = "re_key"): OptInEmailAdapter {
-  return new OptInEmailAdapter({
-    config: emailChannel,
-    apiKey,
-    recipients,
+function ntfyAdapter(fetchFn: FetchLike, topic = "watchdog-contract-topic"): NtfyAdapter {
+  return new NtfyAdapter({
+    config: ntfyChannel,
+    topic,
     userAgent: config.source.http.userAgent,
     logger: createStubLogger(),
     fetchFn,
@@ -74,8 +73,8 @@ const failures: readonly { readonly name: string; readonly port: NotificationPor
     port: githubAdapter(() => Promise.reject(new Error("should not be called")), ""),
   },
   {
-    name: "optin-email without API key",
-    port: emailAdapter(() => Promise.reject(new Error("should not be called")), undefined, ""),
+    name: "ntfy with invalid topic",
+    port: ntfyAdapter(() => Promise.reject(new Error("should not be called")), "bad topic!"),
   },
 ];
 
@@ -86,8 +85,8 @@ const deliverers: readonly { readonly name: string; readonly port: NotificationP
     expectedStatus: "delivered",
   },
   {
-    name: "optin-email",
-    port: emailAdapter(queueFetch([jsonResponse({ id: "email_1" })]).fetchFn),
+    name: "ntfy",
+    port: ntfyAdapter(queueFetch([jsonResponse({ id: "ntfy_1" })]).fetchFn),
     expectedStatus: "delivered",
   },
   {
@@ -128,8 +127,8 @@ describe("NotificationPort contract", () => {
     expect(receipt.detail.length).toBeGreaterThan(0);
   });
 
-  it("never produces a delivered email receipt for a skipped opt-in channel", async () => {
-    const port = emailAdapter(() => Promise.reject(new Error("should not be called")), []);
+  it("returns skipped for an unconfigured ntfy topic without network I/O", async () => {
+    const port = ntfyAdapter(() => Promise.reject(new Error("should not be called")), "");
     const receipt = await port.notify(makeEvent());
     expect(receipt.status).toBe("skipped");
     expect(receipt.externalId).toBeNull();

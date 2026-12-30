@@ -178,23 +178,6 @@ const githubNativeChannelSchema = z.strictObject({
   bodyTemplate: templateSchema,
 });
 
-const optInEmailChannelSchema = z.strictObject({
-  enabled: z.boolean(),
-  kind: z.literal("optin-email"),
-  provider: z.literal("resend-api"),
-  apiKeyEnv: z.string().min(1),
-  recipientsEnv: z.string().min(1),
-  endpoint: z.string().url(),
-  from: z.string().min(1),
-  replyTo: z.string().email().nullable(),
-  recipients: z.array(z.string().email()).max(500),
-  timeoutMs: z.number().int().min(100).max(120_000),
-  maxResponseBytes: z.number().int().min(1024).max(1_000_000),
-  idempotencyKeyTemplate: templateSchema,
-  subjectTemplate: templateSchema,
-  textTemplate: templateSchema,
-});
-
 const ntfyChannelSchema = z.strictObject({
   enabled: z.boolean(),
   kind: z.literal("ntfy"),
@@ -225,7 +208,6 @@ const notificationSchema = z
     channelsEnv: z.string().min(1),
     channels: z.strictObject({
       "github-native-watch": githubNativeChannelSchema,
-      "optin-email": optInEmailChannelSchema,
       ntfy: ntfyChannelSchema,
       mock: mockChannelSchema,
     }),
@@ -316,7 +298,6 @@ export type ExtractionConfig = SourceConfig["extraction"];
 export type DiffConfig = SourceConfig["diff"];
 export type RetryPolicyConfig = z.infer<typeof retryPolicySchema>;
 export type GithubNativeChannelConfig = z.infer<typeof githubNativeChannelSchema>;
-export type OptInEmailChannelConfig = z.infer<typeof optInEmailChannelSchema>;
 export type NtfyChannelConfig = z.infer<typeof ntfyChannelSchema>;
 export type MockChannelConfig = z.infer<typeof mockChannelSchema>;
 export type StrategyConfig = z.infer<typeof strategySchema>;

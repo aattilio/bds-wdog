@@ -133,7 +133,7 @@ export class WebhookEventProcessor {
         this.metrics.increment("watchdog_star_events_total", 1, { action });
         this.metrics.increment("watchdog_star_not_email_deliverable_total", 1);
         this.logger.warn(
-          "star event recorded: no email can be sent to the stargazer (use Watch or explicit opt-in email)",
+          "star event recorded: no email can be sent to the stargazer (use Watch or ntfy)",
           { deliveryId, sender, repository },
         );
       }

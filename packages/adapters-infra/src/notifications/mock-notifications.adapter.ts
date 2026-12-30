@@ -14,7 +14,7 @@ export interface MockNotificationsGithubMailAdapterOptions {
 }
 
 /**
- * Local/test-only simulation of both GitHub and email notifications.
+ * Local/test-only simulation of GitHub and ntfy notifications.
  * It performs no network I/O and is refused when `NODE_ENV=production`.
  */
 export class MockNotificationsGithubMailAdapter implements NotificationPort {
@@ -42,7 +42,7 @@ export class MockNotificationsGithubMailAdapter implements NotificationPort {
       targetUrl: event.targetUrl,
       status: "delivered",
       externalId: `mock:${event.eventId}`,
-      detail: "simulated GitHub issue + email notification (no network I/O)",
+      detail: "simulated GitHub issue + ntfy push (no network I/O)",
     };
     this.deliveries.push(receipt);
     this.events.push(event);

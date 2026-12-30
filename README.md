@@ -3,8 +3,8 @@
 Watchdog data-driven per la pagina istituzionale dell'Università degli Studi di
 Napoli Parthenope **“Selezione per titoli collaborazioni part-time”**. Rileva
 modifiche di contenuto, HTML, metadati e allegati PDF e le notifica tramite
-canali GitHub nativi (issue) ed email opt-in esplicite, rispettando i limiti
-reali di GitHub e senza scraping aggressivo.
+canali GitHub nativi (issue assegnata e menzione) e push gratuite ntfy, rispettando i
+limiti reali di GitHub e senza scraping aggressivo.
 
 - Target: `https://www.uniparthenope.it/Portale-Ateneo/articolo/SELEZIONE_PER_TITOLI_COLLABORAZI3b8c2d0cce724c1893e6c311d286c188`
 - Architettura e diagrammi Mermaid: [`docs/architecture.md`](docs/architecture.md)
@@ -24,15 +24,10 @@ carta di credito:
   l'app ntfy (Android/iOS/desktop) sottoscritta allo stesso topic. Senza topic il
   canale risulta `skipped` e non genera errori. Il topic va trattato come un
   segreto (chi lo conosce può leggere gli avvisi pubblici e pubblicarci).
-- **Email opt-in (opzionale)**: se non si configurano `WATCHDOG_EMAIL_API_KEY` e
-  `WATCHDOG_OPTIN_EMAILS`, il canale `optin-email` risulta `skipped` e non genera
-  errori. Volendo attivarlo, si può usare il piano gratuito di un provider
-  Resend-compatible (es. Resend: piano free con quota mensile/giornaliera e
-  dominio mittente verificabile; verificare i limiti correnti del provider).
 - **Webhook (opzionale)**: il server Node gira dove si vuole (anche su una
   macchina già disponibile); non è richiesto per il polling schedulato.
 
-Quindi con la configurazione attuale (issue GitHub, senza email) il costo è
+Quindi con la configurazione attuale (issue GitHub + ntfy) il costo è
 esattamente **zero**.
 
 ## Avvio rapido
@@ -41,13 +36,13 @@ Requisiti: Node.js >= 22, pnpm 12 (`packageManager: pnpm@12.31.0`).
 
 ```bash
 pnpm install
-pnpm check                      # typecheck + lint + test (122 test)
+pnpm check                      # typecheck + lint + test (114 test)
 pnpm watchdog --dry-run         # fetch + estrazione + diff, nessuna scrittura/notifica
 pnpm watchdog --test-notification  # invia un evento sintetico sui canali configurati
 pnpm watchdog --state-dir .watchdog-state
 ```
 
-Prova locale con il canale mock (nessuna rete verso GitHub/email):
+Prova locale con il canale mock (nessuna rete verso GitHub/ntfy):
 
 ```bash
 NODE_ENV=development WATCHDOG_CHANNELS=mock pnpm watchdog --state-dir /tmp/watchdog-state
@@ -106,7 +101,7 @@ parthenope-watchdog/
     │   ├── src/http/*               # fetcher resiliente (timeout, retry, ETag, max bytes)
     │   ├── src/extraction/*         # extractor Template Method (cheerio + HEAD probe)
     │   ├── src/storage/*            # snapshot atomici + history + report
-    │   ├── src/notifications/*      # GitHub, email opt-in, mock, factory, formatter
+    │   ├── src/notifications/*      # GitHub, ntfy, mock, factory, formatter
     │   ├── src/system/clock.ts
     │   └── test/*                   # unit + contract NotificationPort
     └── observability/               # logger JSON con redaction + metriche
@@ -146,7 +141,7 @@ Tutto ciò che è configurabile vive in
 `packages/config-data/sources/uniparthenope.json` ed è validato all'avvio con
 Zod strict (`packages/config-data/src/schema.ts`): URL, Accept, selettori
 cheerio, regex allegati/PDF, timeout, retry, limiti di probe, strategie di diff,
-template issue/email, policy webhook, retention. Configurazioni invalide
+template issue/ntfy, policy webhook, retention. Configurazioni invalide
 (regex errata, URL invalido, strategy id duplicato, mock in produzione, nessun
 canale attivo, chiavi sconosciute) falliscono con `ConfigValidationError`.
 
@@ -155,21 +150,19 @@ canale attivo, chiavi sconosciute) falliscono con `ConfigValidationError`.
 | Canale | Tipo | Comportamento | Note |
 | --- | --- | --- | --- |
 | `github-native-watch` | reale | Crea una issue nella repo configurata, la assegna agli utenti in `assignees` (default `aattilio`) e li menziona nel corpo; prima cerca per label un’issue con marker `<!-- parthenope-watchdog:event:{eventId} -->` e restituisce `duplicate` se esiste. | Assegnazione e menzione generano una notifica GitHub anche con Watch impostato su “solo partecipazioni”; GitHub invia poi email/push secondo le impostazioni account. |
-| `optin-email` | reale | `POST` verso endpoint Resend-compatible con header `Idempotency-Key: parthenope-watchdog:{eventId}`; destinatari solo da lista esplicita (`recipients` in JSON o `WATCHDOG_OPTIN_EMAILS`). | Senza destinatari → `skipped`; con destinatari ma senza API key → `failed`. |
 | `ntfy` | reale | `POST` JSON verso `https://ntfy.sh` con titolo, testo, priorità, tag e link alla pagina; topic letto da `WATCHDOG_NTFY_TOPIC` (non loggato). | Senza topic → `skipped`; topic non valido → `failed`. Push istantanea gratuita su app ntfy. |
 | `mock` | solo test/local | Nessuna I/O di rete, registra ricevute simulate. | Rifiutato se `NODE_ENV=production` (sia dall'adapter sia dalla factory). |
 
 Selezione canali: di default valgono i flag `enabled` del catalogo
-(`github-native-watch`, `optin-email` e `ntfy` attivi, `mock` disattivo). La
-variabile `WATCHDOG_CHANNELS` (es. `github-native-watch,ntfy` o `mock`)
-sovrascrive la selezione; nomi sconosciuti o mock in produzione sono rifiutati
-all'avvio. I canali opzionali senza segrete configurate (`optin-email` senza
-destinatari, `ntfy` senza topic) risultano `skipped` e non fanno fallire il run.
+(`github-native-watch` e `ntfy` attivi, `mock` disattivo). La variabile
+`WATCHDOG_CHANNELS` (es. `github-native-watch,ntfy` o `mock`) sovrascrive la
+selezione; nomi sconosciuti o mock in produzione sono rifiutati all'avvio. Il
+canale opzionale `ntfy` senza topic risulta `skipped` e non fa fallire il run.
 
 ### Limiti reali di GitHub (e del target)
 
-- **Star ≠ email/notifica**: GitHub non espone l'email privata di chi mette star
-  e una star non attiva le notifiche issue. Nel webhook `star.created` viene
+- **Star ≠ notifica**: GitHub non espone l'email privata di chi mette star e una
+  star non attiva le notifiche issue né può essere taggata automaticamente. Nel webhook `star.created` viene
   registrato solo nell'audit ledger (`audit-only`) e incrementa
   `watchdog_star_not_email_deliverable_total`; nessuna promessa di consegna.
 - **Watch**: `watch.started` è registrato ma le notifiche restano quelle native
@@ -184,10 +177,6 @@ destinatari, `ntfy` senza topic) risultano `skipped` e non fanno fallire il run.
 - **`GITHUB_TOKEN`**: permessi minimi `contents: write` (branch stato) e
   `issues: write`. Le issue create con `GITHUB_TOKEN` non innescano altri
   workflow (comportamento GitHub anti-ricorsione).
-- **Email**: il provider richiede dominio mittente verificato; `from` di default
-  è `watchdog@example.invalid` ed è un placeholder da sostituire. I destinatari
-  sono solo opt-in espliciti, mai derivati da star o profili GitHub. Le quote del
-  provider (es. free tier Resend) e la deliverability dipendono dall'account.
 - **Target**: l'API contenuto su `:8443` non fornisce `ETag`/`Last-Modified`,
   quindi risponde sempre `200`; per non stressare il sito gli allegati vengono
   ri-sondati solo se l'HTML del contenuto cambia (`reprobeWhenContentUnchanged:
@@ -223,9 +212,7 @@ webhook non è previsto invio email: è un ricevitore di audit.
 | --- | --- |
 | `GITHUB_TOKEN` | Token GitHub per creare/cercare issue (nome da `github.tokenEnv`). In Actions è il `GITHUB_TOKEN` automatico. |
 | `GITHUB_REPOSITORY` | Override `owner/repo` (nome da `github.repositoryEnv`); in Actions è automatico. |
-| `WATCHDOG_CHANNELS` | Override lista canali separati da virgola (`github-native-watch`, `optin-email`, `mock`). |
-| `WATCHDOG_EMAIL_API_KEY` | API key provider email Resend-compatible. |
-| `WATCHDOG_OPTIN_EMAILS` | Lista esplicita destinatari email separati da virgola (sovrascrive `recipients` del JSON). |
+| `WATCHDOG_CHANNELS` | Override lista canali separati da virgola (`github-native-watch`, `ntfy`, `mock`). |
 | `WATCHDOG_NTFY_TOPIC` | Topic ntfy (1-64 caratteri `[A-Za-z0-9_-]`) per le push gratuite; segreto, non viene loggato. |
 | `GITHUB_WEBHOOK_SECRET` | Secret HMAC per il webhook receiver (nome da `webhook.secretEnv`). |
 | `WATCHDOG_STATE_DIR` | Directory stato di default per la CLI (default `.watchdog-state`). |
@@ -253,13 +240,11 @@ invia nulla all’esterno).
 
 1. La repo GitHub è `aattilio/bds-wdog`. Se si fa fork o si sposta il progetto,
    aggiornare `github.repository` in `config-data` oppure lasciare che
-   `GITHUB_REPOSITORY` lo sovrascriva in Actions. Sostituire `from` email con un
-   mittente di dominio verificato se si abilita l'email.
-2. Impostare i secrets della repo: `WATCHDOG_EMAIL_API_KEY` e
-   `WATCHDOG_OPTIN_EMAILS` (solo se si vuole l'email opt-in); eventualmente
-   `GITHUB_WEBHOOK_SECRET` per il webhook. Verificare che le GitHub Actions
-   possano ricevere `contents: write` e `issues: write` (i permessi sono già
-   dichiarati nel workflow).
+   `GITHUB_REPOSITORY` lo sovrascriva in Actions.
+2. Impostare il secret opzionale `WATCHDOG_NTFY_TOPIC` per le push ntfy;
+   eventualmente `GITHUB_WEBHOOK_SECRET` per il webhook. Verificare che le
+   GitHub Actions possano ricevere `contents: write` e `issues: write` (i
+   permessi sono già dichiarati nel workflow).
 3. Eseguire `pnpm check` in locale e un `workflow_dispatch` con `dry_run=true`
    per verificare fetch/estrazione senza scrivere stato.
 4. Eseguire un `workflow_dispatch` reale per registrare la baseline: crea il
@@ -270,7 +255,7 @@ invia nulla all’esterno).
    lo stesso secret; verificare `GET /healthz` e un evento `ping`.
 6. Monitorare `watchdog-state` / artifact `last-run.json` e le metriche nel log
    JSON; in caso di cambiamento rilevato controllare la issue creata (label
-   `watchdog`, `page-changed`) e la ricevuta email.
+   `watchdog`, `page-changed`), l’assegnazione/mention e la push ntfy.
 
 ## Checklist finale
 
@@ -279,20 +264,20 @@ invia nulla all’esterno).
 - [x] Catalogo unico data-driven con schema Zod strict e test di validazione
   (URL/regex/id/chiavi sconosciute/mock produzione).
 - [x] GoF: Strategy (4 diff), Factory (strategie + notifiche), Observer/Pub-Sub
-  (event bus + router), Adapter (HTTP, extractor, storage, GitHub, email,
+  (event bus + router), Adapter (HTTP, extractor, storage, GitHub, ntfy,
   mock), Template Method (pipeline estrazione).
-- [x] Adapter reali GitHub issue + email opt-in Resend-compatible; mock solo
+- [x] Adapter reali GitHub issue (con assegnazione/mention) + ntfy; mock solo
   test/local e bloccato in produzione; contract test `NotificationPort`.
 - [x] Timeout, retry con jitter, `ETag`/`Last-Modified`, `304`, limiti
   dimensione, rate limit GitHub primari/secondari, idempotenza `eventId` +
-  marker issue + `Idempotency-Key` email.
+  marker issue + test notification dedicato.
 - [x] Webhook con HMAC timing-safe, audit ledger JSONL dedupe, policy
   `audit-only` per star/watch/repository_dispatch.
 - [x] Workflow ogni 20 minuti con `workflow_dispatch`, artifact, branch stato
   `watchdog-state`, `concurrency`, permessi minimi.
 - [x] Documentazione italiana, diagrammi Mermaid, `.env.example`, redaction log.
 - [x] Verifiche eseguite: `pnpm typecheck`, `pnpm lint`, `pnpm test`
-  (13 file, 122 test verdi), prova live `pnpm watchdog --dry-run` con
+  (13 file, 114 test verdi), prova live `pnpm watchdog --dry-run` con
   estrazione reale (20 allegati rilevati) e script infra verificati con
   `bash -n`.
 - [x] Workflow GitHub Actions verificato end-to-end sul runner (TLS con

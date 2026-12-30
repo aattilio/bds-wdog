@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "HTTP, extraction, file storage, GitHub API and email adapter implementations.",
+  "description": "HTTP, extraction, file storage, GitHub API and ntfy adapter implementations.",
   "exports": {
     ".": "./src/index.ts"
   },

@@ -44,7 +44,15 @@
         "baseDelayMs": 500,
         "maxDelayMs": 5000,
         "jitterRatio": 0.25,
-        "retryableStatuses": [408, 425, 429, 500, 502, 503, 504],
+        "retryableStatuses": [
+          408,
+          425,
+          429,
+          500,
+          502,
+          503,
+          504
+        ],
         "retryOnNetworkError": true,
         "respectRetryAfter": true,
         "maxRetryAfterMs": 30000
@@ -59,7 +67,9 @@
       "url": "https://www.uniparthenope.it:8443/ParthenopePortaleDidatticaRest/rest/render/articoli/SELEZIONE_PER_TITOLI_COLLABORAZI3b8c2d0cce724c1893e6c311d286c188",
       "format": "json",
       "accept": "application/json",
-      "articlePath": ["articolo"],
+      "articlePath": [
+        "articolo"
+      ],
       "titleField": "titolo",
       "contentHtmlField": "contenuto",
       "metadataFields": [
@@ -74,8 +84,15 @@
         "riepilogo"
       ],
       "contentSelector": "body",
-      "removeSelectors": ["script", "style", "noscript", "template"],
-      "lineBreakSelectors": ["br"],
+      "removeSelectors": [
+        "script",
+        "style",
+        "noscript",
+        "template"
+      ],
+      "lineBreakSelectors": [
+        "br"
+      ],
       "blockSelectors": [
         "p",
         "div",
@@ -95,7 +112,10 @@
     },
     "extraction": {
       "attachmentLinkSelector": "a[href]",
-      "attachmentUrlPatterns": ["\\.pdf(?:$|[?#])", "/render/media/"],
+      "attachmentUrlPatterns": [
+        "\\.pdf(?:$|[?#])",
+        "/render/media/"
+      ],
       "pdfExtensionPattern": "\\.pdf(?:$|[?#])",
       "pdfContentTypePattern": "^application/pdf(?:\\s*;|$)",
       "probe": {
@@ -164,30 +184,19 @@
           "kind": "github-native",
           "provider": "github-issues-api",
           "delivery": "issue",
-          "labels": ["watchdog", "page-changed"],
+          "labels": [
+            "watchdog",
+            "page-changed"
+          ],
           "dedupeLabel": "watchdog",
-          "assignees": ["aattilio"],
+          "assignees": [
+            "aattilio"
+          ],
           "searchState": "all",
           "searchPerPage": 50,
           "dedupeMarkerTemplate": "<!-- parthenope-watchdog:event:{eventId} -->",
           "titleTemplate": "[Watchdog] {sourceName}: pagina aggiornata",
           "bodyTemplate": "## {sourceName}: modifica rilevata\n\n{assigneeMentions}\n\n- **Pagina:** {targetUrl}\n- **Rilevato il:** {detectedAt}\n- **Evento:** `{eventId}`\n\n### Diff deterministico\n{changesMarkdown}\n\n{dedupeMarker}"
-        },
-        "optin-email": {
-          "enabled": true,
-          "kind": "optin-email",
-          "provider": "resend-api",
-          "apiKeyEnv": "WATCHDOG_EMAIL_API_KEY",
-          "recipientsEnv": "WATCHDOG_OPTIN_EMAILS",
-          "endpoint": "https://api.resend.com/emails",
-          "from": "Parthenope Watchdog <watchdog@example.invalid>",
-          "replyTo": null,
-          "recipients": [],
-          "timeoutMs": 10000,
-          "maxResponseBytes": 131072,
-          "idempotencyKeyTemplate": "parthenope-watchdog:{eventId}",
-          "subjectTemplate": "[Parthenope Watchdog] {sourceName}: pagina aggiornata",
-          "textTemplate": "{sourceName} è stata aggiornata.\n\nPagina: {targetUrl}\nRilevato il: {detectedAt}\nEvento: {eventId}\n\nModifiche:\n{changesMarkdown}\n"
         },
         "ntfy": {
           "enabled": true,
@@ -196,7 +205,10 @@
           "endpoint": "https://ntfy.sh",
           "topicEnv": "WATCHDOG_NTFY_TOPIC",
           "priority": 4,
-          "tags": ["warning", "bell"],
+          "tags": [
+            "warning",
+            "bell"
+          ],
           "clickTemplate": "{targetUrl}",
           "titleTemplate": "[Watchdog] {sourceName}: pagina aggiornata",
           "textTemplate": "{sourceName} è stata aggiornata.\n\nPagina: {targetUrl}\nRilevato il: {detectedAt}\nEvento: {eventId}\n\nModifiche:\n{changesMarkdown}\n",
@@ -229,7 +241,14 @@
         "baseDelayMs": 1000,
         "maxDelayMs": 10000,
         "jitterRatio": 0.25,
-        "retryableStatuses": [403, 429, 500, 502, 503, 504],
+        "retryableStatuses": [
+          403,
+          429,
+          500,
+          502,
+          503,
+          504
+        ],
         "retryOnNetworkError": true,
         "respectRetryAfter": true,
         "maxRetryAfterMs": 60000
@@ -247,7 +266,12 @@
     "signaturePrefix": "sha256=",
     "eventHeader": "x-github-event",
     "deliveryHeader": "x-github-delivery",
-    "handledEvents": ["ping", "star", "watch", "repository_dispatch"],
+    "handledEvents": [
+      "ping",
+      "star",
+      "watch",
+      "repository_dispatch"
+    ],
     "starPolicy": {
       "mode": "audit-only"
     },
@@ -256,7 +280,9 @@
     },
     "dispatchPolicy": {
       "mode": "audit-only",
-      "allowedEventTypes": ["parthenope-watchdog-manual"]
+      "allowedEventTypes": [
+        "parthenope-watchdog-manual"
+      ]
     }
   }
 }

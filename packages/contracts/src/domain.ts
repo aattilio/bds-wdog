@@ -119,7 +119,7 @@ export interface RunSummary {
   readonly snapshotId: string | null;
 }
 
-export type NotificationChannel = "github-native" | "optin-email" | "ntfy" | "mock";
+export type NotificationChannel = "github-native" | "ntfy" | "mock";
 
 export type NotificationStatus = "delivered" | "duplicate" | "skipped" | "failed";
 

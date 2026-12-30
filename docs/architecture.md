@@ -63,7 +63,6 @@ flowchart LR
     EXT["UniparthenopeSnapshotExtractor<br/>(Template Method)"]
     REPO["FileSnapshotRepository"]
     GHAD["GithubNativeWatchAdapter"]
-    MAIL["OptInEmailAdapter"]
     MOCK["MockNotificationsGithubMailAdapter<br/>(solo test/local)"]
     NFACT["createNotificationComposition<br/>(Factory)"]
   end
@@ -106,7 +105,6 @@ flowchart LR
   FETCH --> API
   FETCH --> Media
   GHAD --> Issues --> GHMail
-  MAIL --> Resend["Provider email Resend-compatible"]
   GH -->|"webhook firmati HMAC"| WH
   WH --> Audit[(".watchdog-state/webhook/events.jsonl")]
   JSON --> ZOD
@@ -121,7 +119,7 @@ flowchart TD
   contracts["packages/contracts<br/>Porte, eventi, tipi dominio<br/>(nessuna dipendenza runtime)"]
   config["packages/config-data<br/>schema Zod + catalogo JSON + env helpers"]
   core["packages/core-engine<br/>Use case, Strategy, Observer, Factory strategie"]
-  adapters["packages/adapters-infra<br/>Adapter HTTP, extractor, storage, GitHub, email"]
+  adapters["packages/adapters-infra<br/>Adapter HTTP, extractor, storage, GitHub, ntfy"]
   obs["packages/observability<br/>Logger JSON, metriche, redaction"]
   cli["apps/watcher-cli<br/>composition root"]
   webhook["apps/github-app-webhook<br/>webhook receiver"]
@@ -146,7 +144,7 @@ flowchart TD
 Regole rispettate:
 
 - il dominio (`core-engine`) dipende solo da `contracts` e dai tipi validati di
-  `config-data`, mai da HTTP, filesystem, GitHub o email;
+  `config-data`, mai da HTTP, filesystem, GitHub o ntfy;
 - ogni dipendenza esterna entra tramite una porta definita in `contracts`
   (`HttpFetcherPort`, `SnapshotExtractorPort`, `SnapshotRepositoryPort`,
   `EventBusPort`, `NotificationPort`, `ClockPort`, `LoggerPort`, `MetricsPort`);
@@ -163,7 +161,7 @@ Regole rispettate:
 | **Strategy** | `packages/core-engine/src/diff/*.strategy.ts` | Quattro strategie intercambiabili (`html-hash`, `dom-text`, `metadata`, `pdf-links`) dietro `DiffStrategy`. |
 | **Factory** | `strategy.factory.ts`, `notifications/factory.ts` | `createDiffStrategies` materializza le strategy abilitate; `createNotificationComposition` costruisce gli adapter notifiche da dati + env. |
 | **Observer / Pub-Sub** | `events/event-bus.ts`, `notifications/notification-router.ts` | `InMemoryEventBus` pubblica `PageChangedEvent`; `NotificationRouter` è l'observer registrato che fan-outa sulle `NotificationPort`. |
-| **Adapter** | `adapters-infra/src/**` | `ResilientHttpFetcher`, `UniparthenopeSnapshotExtractor`, `FileSnapshotRepository`, `GithubNativeWatchAdapter`, `OptInEmailAdapter`, `MockNotificationsGithubMailAdapter`. |
+| **Adapter** | `adapters-infra/src/**` | `ResilientHttpFetcher`, `UniparthenopeSnapshotExtractor`, `FileSnapshotRepository`, `GithubNativeWatchAdapter`, `NtfyAdapter`, `MockNotificationsGithubMailAdapter`. |
 | **Template Method** | `extraction/uniparthenope.extractor.ts` | `extract()` fissa la pipeline (fetch pagina + API → normalizza testo → sonda allegati → assembla snapshot); i passi concreti sono metodi privati. |
 
 ## 5. Pipeline di estrazione e snapshot (Template Method)
@@ -202,7 +200,6 @@ sequenceDiagram
   participant Bus as InMemoryEventBus
   participant Router as NotificationRouter
   participant GH as GitHub Issues API
-  participant Mail as Opt-in Email API
 
   Cron->>CLI: pnpm watchdog --state-dir ...
   CLI->>Repo: loadLatest(sourceId)
@@ -221,11 +218,8 @@ sequenceDiagram
       UC->>UC: eventId = hash(source, previous, current)
       UC->>Bus: publish(PageChangedEvent)
       Bus->>Router: handle(event)
-      par fan-out isolato
-        Router->>GH: lista issue + marker dedupe / crea issue
-      and
-        Router->>Mail: POST /emails + Idempotency-Key
-      end
+      Router->>GH: lista issue + marker dedupe / crea issue + assegna/mention
+      Router->>Ntfy: POST push ntfy
       Router-->>UC: NotificationReport
       alt report.ok = true
         UC->>Repo: save(current) e avanza latest
@@ -245,9 +239,9 @@ Punti chiave:
   snapshot precedente e da quello corrente (content-addressed), mai dall'orologio;
 - una notifica fallita non avanza `latest.json`: al run successivo lo stesso
   cambiamento viene rilevato di nuovo con lo stesso `eventId`;
-- l'issue GitHub contiene `<!-- parthenope-watchdog:event:{eventId} -->` e viene
-  cercata per label prima della creazione; l'email invia
-  `Idempotency-Key: parthenope-watchdog:{eventId}`;
+- l'issue GitHub contiene `<!-- parthenope-watchdog:event:{eventId} -->`, viene
+  cercata per label prima della creazione, ed è assegnata/menzionata agli
+  `assignees` configurati;
 - gli observer del bus sono isolati: l'eccezione di uno non blocca gli altri.
 
 ## 7. Flusso webhook GitHub (audit-only)
@@ -309,7 +303,7 @@ Sezioni del catalogo:
 | `source.content` | URL API, `Accept`, `articlePath`, campi titolo/contenuto/metadati, selettori cheerio e normalizzazione testo. |
 | `source.extraction` | selettore link, regex allegati/PDF, parametri probe `HEAD` (timeout, concorrenza, max allegati, `reprobeWhenContentUnchanged`). |
 | `source.diff` | strategie abilitate, limiti preview testo, algoritmo hash. |
-| `source.notification` | router, `channelsEnv`, configurazione canali: labels/assignees e template GitHub; endpoint/from/recipients/template email; endpoint/topicEnv/priority/tags/template ntfy; mock locale. |
+| `source.notification` | router, `channelsEnv`, configurazione canali: labels/assignees e template GitHub; endpoint/topicEnv/priority/tags/template ntfy; mock locale. |
 | `github` | API base/version, repository di default e nome env di override, timeout/retry/rate limit. |
 | `webhook` | host/porta/path, header GitHub, `maxBodyBytes`, eventi gestiti e policy `audit-only`. |
 
@@ -339,5 +333,6 @@ Sezioni del catalogo:
   - lo stato è su branch dedicato `watchdog-state` + artifact di 30 giorni,
     così il branch principale non riceve commit ogni 20 minuti;
   - `GITHUB_TOKEN` con permessi minimi `contents: write` e `issues: write`;
-  - GitHub non invia email agli stargazer e non espone email private: le uniche
-    email sono quelle dei destinatari opt-in espliciti configurati.
+  - GitHub non invia email agli stargazer e non espone email private: gli
+    stargazer non vengono mai taggati automaticamente; solo gli `assignees`
+    configurati esplicitamente (es. il proprietario) sono assegnati/mentzionati.

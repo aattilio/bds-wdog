@@ -2,11 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   ConfigValidationError,
   defaultConfigPath,
-  EnvironmentConfigError,
   loadAppConfig,
   parseAppConfig,
   parseCsvList,
-  parseRecipientList,
 } from "../src/index.js";
 
 function rawConfig(): Record<string, unknown> {
@@ -32,7 +30,7 @@ describe("config-data catalog", () => {
     expect(config.source.notification.channels["github-native-watch"].enabled).toBe(true);
     expect(config.source.notification.channels.mock.enabled).toBe(false);
     expect(config.source.notification.channels.mock.allowInProduction).toBe(false);
-    expect(config.source.notification.channels["optin-email"].recipients).toEqual([]);
+    expect(config.source.notification.channels.ntfy.enabled).toBe(true);
   });
 
   it("keeps URLs, regexes, limits and templates out of source code in one data file", () => {
@@ -44,7 +42,7 @@ describe("config-data catalog", () => {
     expect(config.source.extraction.probe.maxAttachments).toBeGreaterThan(0);
     expect(config.source.http.retry.maxAttempts).toBeGreaterThan(1);
     expect(config.source.notification.channels["github-native-watch"].bodyTemplate).toContain("{targetUrl}");
-    expect(config.source.notification.channels["optin-email"].textTemplate).toContain("{targetUrl}");
+    expect(config.source.notification.channels.ntfy.textTemplate).toContain("{targetUrl}");
   });
 });
 
@@ -123,18 +121,8 @@ function elseDuplicate(strategies: Record<string, unknown>[], first: Record<stri
 }
 
 describe("environment helpers", () => {
-  it("parses explicit email lists and ignores empty entries", () => {
-    expect(parseCsvList(" a@example.org, ,b@example.org ")).toEqual(["a@example.org", "b@example.org"]);
+  it("parses comma-separated lists and ignores empty entries", () => {
+    expect(parseCsvList(" a,b , ,c ")).toEqual(["a", "b", "c"]);
     expect(parseCsvList(undefined)).toEqual([]);
-    expect(parseRecipientList("a@example.org,b@example.org", "TEST")).toEqual([
-      "a@example.org",
-      "b@example.org",
-    ]);
-  });
-
-  it("rejects invalid email addresses", () => {
-    expect(() => parseRecipientList("ok@example.org,not-an-email", "TEST")).toThrow(
-      EnvironmentConfigError,
-    );
   });
 });

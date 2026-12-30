@@ -85,7 +85,7 @@ describe("NotificationRouter", () => {
     const event = makeEvent();
     const ports: NotificationPort[] = [
       { channel: "github-native", provider: "gh", notify: (e) => Promise.resolve(receipt("github-native", e, "delivered")) },
-      { channel: "optin-email", provider: "mail", notify: (e) => Promise.resolve(receipt("optin-email", e, "skipped")) },
+      { channel: "ntfy", provider: "ntfy", notify: (e) => Promise.resolve(receipt("ntfy", e, "skipped")) },
     ];
     const router = new NotificationRouter({
       name: "notification-router",
@@ -103,7 +103,7 @@ describe("NotificationRouter", () => {
     const event = makeEvent();
     const ports: NotificationPort[] = [
       { channel: "github-native", provider: "gh", notify: () => Promise.reject(new Error("token missing")) },
-      { channel: "optin-email", provider: "mail", notify: (e) => Promise.resolve(receipt("optin-email", e, "delivered")) },
+      { channel: "ntfy", provider: "ntfy", notify: (e) => Promise.resolve(receipt("ntfy", e, "delivered")) },
     ];
     const metrics = createTestMetrics();
     const router = new NotificationRouter({
@@ -123,7 +123,7 @@ describe("NotificationRouter", () => {
     expect(report.receipts[1]?.status).toBe("delivered");
     expect(metrics.increments.filter((entry) => entry.name === "watchdog_notifications_total")).toEqual([
       { name: "watchdog_notifications_total", value: 1, labels: { channel: "github-native", status: "failed" } },
-      { name: "watchdog_notifications_total", value: 1, labels: { channel: "optin-email", status: "delivered" } },
+      { name: "watchdog_notifications_total", value: 1, labels: { channel: "ntfy", status: "delivered" } },
     ]);
   });
 });

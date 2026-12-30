@@ -27,8 +27,7 @@ This directory contains the shell helpers it calls.
 | Name | Where | Required | Notes |
 | --- | --- | --- | --- |
 | `GITHUB_TOKEN` | automatic | yes | Workflow permissions already declare `contents: write` and `issues: write`. |
-| `WATCHDOG_EMAIL_API_KEY` | Actions secret | only for opt-in email | Provider API key (Resend-compatible). |
-| `WATCHDOG_OPTIN_EMAILS` | Actions secret | only for opt-in email | Comma-separated explicit recipients. Overrides the empty list in `config-data`. |
+| `WATCHDOG_NTFY_TOPIC` | Actions secret | optional | ntfy topic for free instant push notifications. |
 | `WATCHDOG_WEBHOOK_SECRET` | Actions secret | only for webhook app | Not consumed by this scheduled workflow. |
 
 Update `github.repository.owner/name` in `packages/config-data/sources/uniparthenope.json`
