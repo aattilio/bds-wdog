@@ -1,21 +1,20 @@
 {
-  "generatedAt": "2026-12-30T13:39:50.422Z",
+  "generatedAt": "2026-12-31T18:23:00.805Z",
   "summary": {
     "sourceId": "uniparthenope-selezione-titoli",
-    "status": "baseline",
+    "status": "unchanged",
     "event": null,
     "notificationReport": null,
     "snapshotId": "45656a8f01df4f26b2b124ed1837bdb0400feb62e62ba194113100da499c460c"
   },
   "metrics": {
     "counters": {
-      "watchdog_runs_total{source=\"uniparthenope-selezione-titoli\"}": 1,
-      "watchdog_baselines_total{source=\"uniparthenope-selezione-titoli\"}": 1
+      "watchdog_runs_total{source=\"uniparthenope-selezione-titoli\"}": 1
     },
     "gauges": {},
     "observations": {
       "watchdog_run_duration_ms{source=\"uniparthenope-selezione-titoli\"}": [
-        5668
+        922
       ]
     }
   }
