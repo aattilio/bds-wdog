@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-31T18:23:00.805Z",
+  "generatedAt": "2027-01-01T18:42:11.138Z",
   "summary": {
     "sourceId": "uniparthenope-selezione-titoli",
     "status": "unchanged",
@@ -14,7 +14,7 @@
     "gauges": {},
     "observations": {
       "watchdog_run_duration_ms{source=\"uniparthenope-selezione-titoli\"}": [
-        922
+        933
       ]
     }
   }
